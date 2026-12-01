@@ -195,10 +195,13 @@ class FoodEntryRepository:
         return entry
 
     @staticmethod
-    async def delete_soft(session: AsyncSession, entry_id: UUID) -> None:
-        """Soft delete food entry."""
+    async def delete_soft(session: AsyncSession, entry_id: UUID, user_id: UUID) -> None:
+        """Soft delete food entry with ownership verification."""
         entry = await session.get(FoodEntry, entry_id)
         if entry:
+            # SECURITY: Verify ownership before deletion
+            if entry.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete entry {entry_id} owned by {entry.user_id}")
             entry.is_deleted = True
             entry.deleted_at = datetime.utcnow()
             await session.flush()
@@ -270,9 +273,12 @@ class WeightEntryRepository:
         return entry
 
     @staticmethod
-    async def delete_soft(session: AsyncSession, entry_id: UUID) -> None:
-        """Soft delete weight entry."""
+    async def delete_soft(session: AsyncSession, entry_id: UUID, user_id: UUID) -> None:
+        """Soft delete weight entry with ownership verification."""
         entry = await session.get(WeightEntry, entry_id)
         if entry:
+            # SECURITY: Verify ownership before deletion
+            if entry.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete entry {entry_id} owned by {entry.user_id}")
             entry.is_deleted = True
             await session.flush()

@@ -13,9 +13,12 @@ from config import get_settings
 from database import get_db
 from app.routes import router as api_router
 from app.routes_training import router as training_router
+# Temporarily disabled: arq dependency missing
+# from app.routes_queue import router as queue_router
 from repositories import UserRepository
 from security import verify_access_token
 from models import User
+# from worker import queue_client
 
 settings = get_settings()
 
@@ -118,6 +121,7 @@ async def root():
 
 app.include_router(api_router)
 app.include_router(training_router)
+# app.include_router(queue_router)  # Temporarily disabled: arq dependency missing
 
 
 # ========================================
@@ -128,11 +132,16 @@ app.include_router(training_router)
 async def startup_event():
     """Startup event."""
     print(f"✓ {settings.APP_NAME} v{settings.APP_VERSION} started")
+    # Connect queue client - Temporarily disabled: arq dependency missing
+    # await queue_client.connect()
+    # print("✓ Queue client connected")
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Shutdown event."""
+    # Close queue client - Temporarily disabled: arq dependency missing
+    # await queue_client.close()
     print(f"✓ {settings.APP_NAME} shutdown")
 
 

@@ -290,9 +290,13 @@ async def delete_food_entry(
         raise HTTPException(status_code=401, detail="Not authenticated")
     
     try:
-        await FoodService.delete_food_entry(session, UUID(entry_id))
+        user_id = UUID(user_id_str)
+        await FoodService.delete_food_entry(session, UUID(entry_id), user_id)
         await session.commit()
         return {"status": "deleted"}
+    except PermissionError as e:
+        await session.rollback()
+        raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         await session.rollback()
         raise HTTPException(status_code=400, detail=str(e))
@@ -359,9 +363,13 @@ async def delete_weight_entry(
         raise HTTPException(status_code=401, detail="Not authenticated")
     
     try:
-        await ProgressService.delete_weight_entry(session, UUID(entry_id))
+        user_id = UUID(user_id_str)
+        await ProgressService.delete_weight_entry(session, UUID(entry_id), user_id)
         await session.commit()
         return {"status": "deleted"}
+    except PermissionError as e:
+        await session.rollback()
+        raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         await session.rollback()
         raise HTTPException(status_code=400, detail=str(e))

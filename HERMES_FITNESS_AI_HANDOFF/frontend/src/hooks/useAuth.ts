@@ -25,6 +25,9 @@ declare global {
   }
 }
 
+// Development mode flag
+const DEV_MODE = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
@@ -39,16 +42,47 @@ export function useAuth() {
         setLoading(false)
         return
       } catch (err: any) {
-        // Not authenticated, try Telegram
+        // Not authenticated, try Telegram or dev mode
       }
 
-      // Try Telegram authentication
+      // Development mode: use test auth
+      if (DEV_MODE) {
+        console.log('🔧 Development mode: using test authentication')
+        try {
+          const testTelegramId = 123456789
+          const testUsername = 'test_user'
+          
+          try {
+            await apiClient.authenticateDev(testTelegramId)
+          } catch (loginErr: any) {
+            // If login fails, try register
+            if (loginErr.response?.status === 404) {
+              await apiClient.registerDev(testTelegramId, testUsername)
+            } else {
+              throw loginErr
+            }
+          }
+
+          // Fetch user data
+          const userResponse = await apiClient.getMe()
+          setUser(userResponse.data)
+          setLoading(false)
+          return
+        } catch (err: any) {
+          console.error('Dev auth failed:', err)
+          setError(err.message || 'Development authentication failed')
+          setLoading(false)
+          return
+        }
+      }
+
+      // Production: Try Telegram authentication
       if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
         const webApp = window.Telegram.WebApp
         webApp.ready()
 
         try {
-          const authResponse = await apiClient.authenticateTelegram(webApp.initData)
+          await apiClient.authenticateTelegram(webApp.initData)
 
           // Fetch user data
           const userResponse = await apiClient.getMe()

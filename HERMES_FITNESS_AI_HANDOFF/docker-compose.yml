@@ -41,6 +41,52 @@ services:
       - fitness-ai-net
     restart: unless-stopped
 
+  # ARQ Worker for Background Tasks
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fitness-ai-worker
+    command: arq worker.WorkerSettings
+    environment:
+      # App
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      
+      # Database
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-app}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-fitness_ai}
+      
+      # Cache & Queue
+      REDIS_URL: redis://redis:6379/0
+      
+      # OmniRoute (for AI tasks)
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://host.docker.internal:20128/v1}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY}
+      
+      # Security
+      JWT_SECRET: ${JWT_SECRET}
+    
+    volumes:
+      - ./backend:/app
+    
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import redis; r=redis.from_url(\"redis://redis:6379/0\"); r.ping()' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    networks:
+      - fitness-ai-net
+    
+    restart: unless-stopped
+
   # FastAPI Backend
   backend:
     build:

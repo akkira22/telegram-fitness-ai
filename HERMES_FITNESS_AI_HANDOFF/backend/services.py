@@ -68,6 +68,37 @@ class UserService:
         # Get active goal
         active_goal = await GoalRepository.get_active_goal(session, user_id)
 
+        # Serialize profile, goal, and settings properly
+        profile_dict = None
+        if user.profile:
+            profile_dict = {
+                'user_id': str(user.profile.user_id),
+                'height_cm': user.profile.height_cm,
+                'dob': user.profile.dob.isoformat() if user.profile.dob else None,
+                'activity_level': user.profile.activity_level,
+                'weight_unit': user.profile.weight_unit,
+                'volume_unit': user.profile.volume_unit,
+            }
+
+        goal_dict = None
+        if active_goal:
+            goal_dict = {
+                'user_id': str(active_goal.user_id),
+                'goal_type': active_goal.goal_type,
+                'target_weight': float(active_goal.target_weight) if active_goal.target_weight else None,
+                'calorie_target': active_goal.calorie_target,
+                'macro_targets': active_goal.macro_targets,
+            }
+
+        settings_dict = None
+        if user.settings:
+            settings_dict = {
+                'user_id': str(user.settings.user_id),
+                'notifications_enabled': user.settings.notifications_enabled,
+                'timezone': user.settings.timezone,
+                'language': user.settings.language,
+            }
+
         return UserProfileResponse(
             id=user.id,
             telegram_id=user.telegram_id,
@@ -75,9 +106,9 @@ class UserService:
             first_name=user.first_name,
             status=user.status,
             created_at=user.created_at,
-            profile=user.profile.__dict__ if user.profile else None,
-            active_goal=active_goal.__dict__ if active_goal else None,
-            settings=user.settings.__dict__ if user.settings else None,
+            profile=profile_dict,
+            active_goal=goal_dict,
+            settings=settings_dict,
         )
 
 
@@ -160,9 +191,9 @@ class FoodService:
         }
 
     @staticmethod
-    async def delete_food_entry(session: AsyncSession, entry_id: UUID) -> None:
-        """Delete food entry."""
-        await FoodEntryRepository.delete_soft(session, entry_id)
+    async def delete_food_entry(session: AsyncSession, entry_id: UUID, user_id: UUID) -> None:
+        """Delete food entry with ownership verification."""
+        await FoodEntryRepository.delete_soft(session, entry_id, user_id)
 
 
 class ProgressService:
@@ -221,9 +252,9 @@ class ProgressService:
         return WeightEntryResponse.from_orm(entry) if entry else None
 
     @staticmethod
-    async def delete_weight_entry(session: AsyncSession, entry_id: UUID) -> None:
-        """Delete weight entry."""
-        await WeightEntryRepository.delete_soft(session, entry_id)
+    async def delete_weight_entry(session: AsyncSession, entry_id: UUID, user_id: UUID) -> None:
+        """Delete weight entry with ownership verification."""
+        await WeightEntryRepository.delete_soft(session, entry_id, user_id)
 
 
 class DashboardService:

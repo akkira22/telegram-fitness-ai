@@ -190,9 +190,32 @@ exit /b 1
 echo ✅ Backend API готов (%WAIT_COUNT%s)
 
 REM =========================================================================
-REM 8. Проверка статуса всех сервисов
+REM 8. Проверка Worker
 REM =========================================================================
-echo [8/8] Проверяю статус сервисов...
+echo [8/9] Проверяю Worker...
+set WAIT_COUNT=0
+
+:wait_worker
+docker compose exec -T worker python -c "import redis; r=redis.from_url('redis://redis:6379/0'); r.ping()" >nul 2>&1
+if not errorlevel 1 goto worker_ready
+
+timeout /t 2 /nobreak >nul
+set /a WAIT_COUNT+=2
+if %WAIT_COUNT% LSS 30 goto wait_worker
+
+echo.
+echo ⚠️ Worker не готов за 30 секунд (будет работать в фоне)
+goto worker_check_done
+
+:worker_ready
+echo ✅ Worker готов (%WAIT_COUNT%s)
+
+:worker_check_done
+
+REM =========================================================================
+REM 9. Проверка статуса всех сервисов
+REM =========================================================================
+echo [9/9] Проверяю статус сервисов...
 echo.
 
 REM Получаем статусы контейнеров
@@ -220,11 +243,16 @@ echo =========================================================================
 echo ✅ ЗАПУСК ЗАВЕРШЁН
 echo =========================================================================
 echo.
+echo =========================================================================
+echo ✅ ЗАПУСК ЗАВЕРШЁН
+echo =========================================================================
+echo.
 echo 🌐 Доступные сервисы:
 echo.
 echo    Backend API:  http://localhost:8000
 echo    API Docs:     http://localhost:8000/docs
 echo    Health:       http://localhost:8000/api/v1/health/live
+echo    Frontend App: http://localhost:3000
 echo.
 echo 📊 База данных:
 echo    PostgreSQL:   localhost:5432
@@ -232,9 +260,9 @@ echo    Redis:        localhost:6379
 echo.
 echo 💡 Следующие шаги:
 echo.
-echo    1. Откройте http://localhost:8000/docs для проверки API
-echo    2. Запустите бота отдельно (если настроен TELEGRAM_BOT_TOKEN)
-echo    3. Соберите и запустите Mini App (см. frontend/README.md)
+echo    1. Откройте http://localhost:3000 для Mini App (dev mode)
+echo    2. Откройте http://localhost:8000/docs для проверки API
+echo    3. Запустите бота отдельно (если настроен TELEGRAM_BOT_TOKEN)
 echo.
 echo 📋 Команды управления:
 echo    stop.bat      — остановить сервисы
