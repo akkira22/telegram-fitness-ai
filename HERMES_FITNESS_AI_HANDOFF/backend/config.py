@@ -15,15 +15,17 @@ class Settings(BaseSettings):
     # FastAPI
     APP_NAME: str = "Telegram Fitness AI"
     APP_VERSION: str = "0.1.0"
-    DEBUG: bool = os.getenv("APP_DEBUG", os.getenv("DEBUG", "False")).lower() == "true"
-    HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8000"))
+    APP_DEBUG: bool = False  # Read from environment via pydantic
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    
+    @property
+    def DEBUG(self) -> bool:
+        """Alias for APP_DEBUG for backward compatibility."""
+        return self.APP_DEBUG
 
     # Database
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        "postgresql://app:devpass@localhost:5432/fitness_ai"
-    )
+    DATABASE_URL: str = "postgresql://app:changeme@localhost:5432/fitness_ai"
     # For local development, support sqlite:///./test.db
     
     # Redis
@@ -50,7 +52,7 @@ class Settings(BaseSettings):
     JWT_EXPIRY_MINUTES: int = 24 * 60  # 24 hours
 
     # Logging
-    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+    LOG_LEVEL: str = "INFO"
 
     class Config:
         env_file = ".env"
