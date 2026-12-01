@@ -200,3 +200,72 @@ class DashboardResponse(BaseModel):
     weight_trend: Optional[str] = None  # "up", "down", "stable"
     latest_weight: Optional[WeightEntryResponse] = None
     daily_goal: Optional[dict] = None
+
+
+# ========================================
+# Goal Schemas
+# ========================================
+
+class GoalCreate(BaseModel):
+    """Create fitness goal."""
+    goal_type: str = Field(..., pattern="^(weight_loss|muscle_gain|recomposition|maintain)$")
+    target_weight_kg: Optional[Decimal] = None
+    target_date: Optional[date] = None
+    calorie_target: Optional[int] = None
+    macro_targets: Optional[dict] = None
+
+
+class GoalUpdate(BaseModel):
+    """Update fitness goal."""
+    goal_type: Optional[str] = Field(None, pattern="^(weight_loss|muscle_gain|recomposition|maintain)$")
+    target_weight_kg: Optional[Decimal] = None
+    target_date: Optional[date] = None
+    calorie_target: Optional[int] = None
+    macro_targets: Optional[dict] = None
+    is_active: Optional[bool] = None
+
+
+class GoalResponse(BaseModel):
+    """Goal response."""
+    id: UUID
+    user_id: UUID
+    goal_type: str
+    target_weight_kg: Optional[Decimal]
+    target_date: Optional[date]
+    calorie_target: Optional[int]
+    macro_targets: Optional[dict]
+    is_active: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ========================================
+# Water Schemas
+# ========================================
+
+class WaterLogCreate(BaseModel):
+    """Log water intake."""
+    volume_ml: int = Field(..., gt=0, le=5000)
+    logged_at: Optional[datetime] = None
+
+
+class WaterLogResponse(BaseModel):
+    """Water log response."""
+    id: UUID
+    user_id: UUID
+    volume_ml: int
+    logged_at: datetime
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class WaterDailyStats(BaseModel):
+    """Daily water stats."""
+    date: date
+    total_ml: int
+    goal_ml: int = 2000  # Default daily goal
+    percentage: float

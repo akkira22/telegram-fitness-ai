@@ -43,8 +43,12 @@ class Settings(BaseSettings):
         return [int(uid.strip()) for uid in self.TELEGRAM_ADMIN_IDS.split(",") if uid.strip()]
 
     # OmniRoute
-    OMNIROUTE_BASE_URL: str = os.getenv("OMNIROUTE_BASE_URL", "http://localhost:20128")
+    OMNIROUTE_BASE_URL: str = os.getenv("OMNIROUTE_BASE_URL", "http://localhost:20128/v1")
     OMNIROUTE_API_KEY: str = os.getenv("OMNIROUTE_API_KEY", "")
+    OMNIROUTE_MODEL_TEXT: str = os.getenv("OMNIROUTE_MODEL_TEXT", "auto/best-fast")
+    OMNIROUTE_MODEL_VISION: str = os.getenv("OMNIROUTE_MODEL_VISION", "auto/best-vision")
+    OMNIROUTE_TIMEOUT_SECONDS: int = int(os.getenv("OMNIROUTE_TIMEOUT_SECONDS", "90"))
+    OMNIROUTE_MAX_RETRIES: int = int(os.getenv("OMNIROUTE_MAX_RETRIES", "2"))
     
     # Security
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-in-production")

@@ -78,21 +78,44 @@ async def process_ai_recommendation(
                     "timestamp": datetime.utcnow().isoformat()
                 }
             
-            # Simulate AI processing (replace with actual OmniRoute call)
-            await asyncio.sleep(2)  # Simulate API call
-            
-            result = {
-                "status": "success",
-                "task_type": task_type,
-                "user_id": user_id,
-                "data": {
-                    "processed": True,
-                    "input": data,
-                    "output": f"AI result for {task_type}",
-                    "model": "auto/best-fast",
-                },
-                "timestamp": datetime.utcnow().isoformat()
-            }
+            # Real OmniRoute AI call
+            from external.omniroute_client import OmniRouteTextClient, OmniRouteStatus
+            client = OmniRouteTextClient()
+            try:
+                messages = [{"role": "user", "content": f"Process {task_type}: {data}"}]
+                ai_result = await client.chat(messages)
+            finally:
+                await client.close()
+
+            if ai_result.get("status") == OmniRouteStatus.BLOCKED:
+                result = {
+                    "status": "blocked",
+                    "task_type": task_type,
+                    "user_id": user_id,
+                    "error": "OMNIROUTE_API_KEY not configured",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            elif ai_result.get("status") != OmniRouteStatus.SUCCESS:
+                result = {
+                    "status": "error",
+                    "task_type": task_type,
+                    "user_id": user_id,
+                    "error": ai_result.get("error", "OmniRoute unavailable"),
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            else:
+                result = {
+                    "status": "success",
+                    "task_type": task_type,
+                    "user_id": user_id,
+                    "data": {
+                        "processed": True,
+                        "input": data,
+                        "output": ai_result.get("response", ""),
+                        "model": "auto/best-fast",
+                    },
+                    "timestamp": datetime.utcnow().isoformat()
+                }
             
             logger.info(f"Successfully processed {task_type} for user {user_id}")
             return result
@@ -125,18 +148,51 @@ async def process_nutrition_analysis(
     logger.info(f"Processing nutrition analysis for user {user_id}")
     
     try:
-        # Simulate vision model processing
-        await asyncio.sleep(3)
-        
+        # Real OmniRoute vision call if image bytes available
+        image_b64 = food_data.get("image_b64")
+        if image_b64:
+            import base64
+            from external.omniroute_client import OmniRouteVisionClient, OmniRouteStatus
+            client = OmniRouteVisionClient()
+            try:
+                image_bytes = base64.b64decode(image_b64)
+                ai_result = await client.analyze_food_image(image_bytes)
+            finally:
+                await client.close()
+
+            if ai_result.get("status") == OmniRouteStatus.SUCCESS:
+                return {
+                    "status": "success",
+                    "task_type": "nutrition_analysis",
+                    "user_id": user_id,
+                    "data": {
+                        "detected_foods": [i["name"] for i in ai_result.get("detected_items", [])],
+                        "estimated_calories": ai_result.get("total_calories", 0),
+                        "macros": {
+                            "protein": ai_result.get("total_protein", 0),
+                            "carbs": ai_result.get("total_carbs", 0),
+                            "fat": ai_result.get("total_fats", 0),
+                        },
+                        "confidence": ai_result.get("confidence_level", "low"),
+                        "detected_items": ai_result.get("detected_items", []),
+                    },
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            else:
+                return {
+                    "status": ai_result.get("status", "error"),
+                    "task_type": "nutrition_analysis",
+                    "user_id": user_id,
+                    "error": ai_result.get("error", "Vision model unavailable"),
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+
+        # No image — text-based analysis
         return {
-            "status": "success",
+            "status": "blocked",
             "task_type": "nutrition_analysis",
             "user_id": user_id,
-            "data": {
-                "detected_foods": ["chicken breast", "rice", "broccoli"],
-                "estimated_calories": 450,
-                "macros": {"protein": 45, "carbs": 40, "fat": 10}
-            },
+            "error": "No image data provided for vision analysis",
             "timestamp": datetime.utcnow().isoformat()
         }
         
@@ -177,18 +233,42 @@ async def process_workout_generation(
                     "timestamp": datetime.utcnow().isoformat()
                 }
             
-            # Simulate AI workout generation
-            await asyncio.sleep(2)
-            
+            # Real OmniRoute workout generation
+            from external.omniroute_client import OmniRouteTextClient, OmniRouteStatus
+            client = OmniRouteTextClient()
+            try:
+                user_profile = {
+                    "weight_kg": getattr(user, "weight_kg", 70),
+                    "fitness_goal": preferences.get("goal", "general_fitness"),
+                    "fitness_level": preferences.get("level", "beginner"),
+                    "available_equipment": preferences.get("equipment", ["bodyweight"]),
+                }
+                ai_result = await client.generate_workout(user_profile)
+            finally:
+                await client.close()
+
+            if ai_result.get("status") == OmniRouteStatus.BLOCKED:
+                return {
+                    "status": "blocked",
+                    "task_type": "workout_generation",
+                    "user_id": user_id,
+                    "error": "OMNIROUTE_API_KEY not configured",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            elif ai_result.get("status") != OmniRouteStatus.SUCCESS:
+                return {
+                    "status": "error",
+                    "task_type": "workout_generation",
+                    "user_id": user_id,
+                    "error": ai_result.get("error", "OmniRoute unavailable"),
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+
             return {
                 "status": "success",
                 "task_type": "workout_generation",
                 "user_id": user_id,
-                "data": {
-                    "plan": "5-day split program",
-                    "exercises": ["Bench Press", "Squats", "Deadlift"],
-                    "duration_weeks": 8
-                },
+                "data": ai_result.get("workout_plan", {}),
                 "timestamp": datetime.utcnow().isoformat()
             }
             
@@ -201,11 +281,325 @@ async def process_workout_generation(
         }
 
 
+async def analyze_food_image_job(
+    ctx: dict,
+    image_bytes: bytes,
+    user_id: str,
+    meal_type: str = "other"
+) -> dict[str, Any]:
+    """
+    Analyze food image and save FoodLog entry.
+    
+    Args:
+        ctx: ARQ context
+        image_bytes: Food image binary data
+        user_id: User UUID as string
+        meal_type: Type of meal
+    
+    Returns:
+        Result with FoodEntry ID
+    """
+    logger.info(f"Analyzing food image for user {user_id}")
+    
+    try:
+        from datetime import datetime
+        from models import FoodEntry, FoodEntryItem, Food, FoodNutrient
+        
+        async with SessionLocal() as session:
+            # Verify user exists
+            user = await UserRepository.get_by_id(session, UUID(user_id))
+            if not user:
+                return {
+                    "status": "error",
+                    "error": "User not found",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            
+            # Real OmniRoute vision call
+            from external.omniroute_client import OmniRouteVisionClient, OmniRouteStatus
+            vision_client = OmniRouteVisionClient()
+            try:
+                ai_result = await vision_client.analyze_food_image(image_bytes)
+            finally:
+                await vision_client.close()
+
+            if ai_result.get("status") == OmniRouteStatus.BLOCKED:
+                return {
+                    "status": "blocked",
+                    "error": "OMNIROUTE_API_KEY not configured — food vision unavailable",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            if ai_result.get("status") != OmniRouteStatus.SUCCESS:
+                return {
+                    "status": "error",
+                    "error": ai_result.get("error", "Vision model failed"),
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+
+            detected_foods_ai = ai_result.get("detected_items", [])
+
+            # Create FoodEntry
+            entry = FoodEntry(
+                user_id=UUID(user_id),
+                eaten_at=datetime.utcnow(),
+                meal_type=meal_type,
+                source_type="food_vision",
+                notes="Analyzed by AI"
+            )
+            session.add(entry)
+            await session.flush()
+            
+            # Use AI-detected items (name + estimated portion)
+            detected_foods = [
+                {"name": item.get("name", "Unknown"), "portion": 100, "unit": "g"}
+                for item in detected_foods_ai
+            ] or [{"name": "Unknown food", "portion": 100, "unit": "g"}]
+            
+            for food_data in detected_foods:
+                # Find or create food
+                from sqlalchemy import select
+                result = await session.execute(
+                    select(Food).where(Food.canonical_name == food_data["name"]).limit(1)
+                )
+                food = result.scalar_one_or_none()
+                
+                if not food:
+                    food = Food(
+                        canonical_name=food_data["name"],
+                        source="ai_estimate"
+                    )
+                    session.add(food)
+                    await session.flush()
+                
+                # Create entry item
+                item = FoodEntryItem(
+                    food_entry_id=entry.id,
+                    food_id=food.id,
+                    portion_value=food_data["portion"],
+                    portion_unit=food_data["unit"],
+                    source_type="food_vision",
+                    ai_confidence="medium"
+                )
+                session.add(item)
+            
+            await session.commit()
+            
+            logger.info(f"Created food entry {entry.id} for user {user_id}")
+            
+            return {
+                "status": "success",
+                "entry_id": str(entry.id),
+                "meal_type": meal_type,
+                "items_count": len(detected_foods),
+                "timestamp": datetime.utcnow().isoformat()
+            }
+            
+    except Exception as e:
+        logger.error(f"Error analyzing food image: {e}", exc_info=True)
+        return {
+            "status": "error",
+            "error": str(e),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+
+async def generate_weekly_report_job(
+    ctx: dict,
+    user_id: str
+) -> dict[str, Any]:
+    """
+    Generate weekly report and send notification.
+    
+    Args:
+        ctx: ARQ context
+        user_id: User UUID as string
+    
+    Returns:
+        Report summary
+    """
+    logger.info(f"Generating weekly report for user {user_id}")
+    
+    try:
+        from datetime import datetime, timedelta
+        from repositories import FoodEntryRepository, WeightEntryRepository
+        
+        async with SessionLocal() as session:
+            user = await UserRepository.get_by_id(session, UUID(user_id))
+            if not user:
+                return {
+                    "status": "error",
+                    "error": "User not found",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            
+            # Get data for last 7 days
+            date_to = datetime.utcnow()
+            date_from = date_to - timedelta(days=7)
+            
+            entries, total = await FoodEntryRepository.list_by_user_date(
+                session, UUID(user_id), date_from, date_to
+            )
+            
+            weight_entries, _ = await WeightEntryRepository.list_by_user_date(
+                session, UUID(user_id), date_from, date_to
+            )
+            
+            # Calculate statistics
+            report = {
+                "status": "success",
+                "user_id": user_id,
+                "period": {
+                    "from": date_from.isoformat(),
+                    "to": date_to.isoformat()
+                },
+                "food_logs": total,
+                "weight_entries": len(weight_entries),
+                "summary": f"You logged {total} meals this week!",
+                "timestamp": datetime.utcnow().isoformat()
+            }
+            
+            # TODO: Send notification via Telegram/email
+            logger.info(f"Weekly report generated for user {user_id}: {total} meals")
+            
+            return report
+            
+    except Exception as e:
+        logger.error(f"Error generating weekly report: {e}", exc_info=True)
+        return {
+            "status": "error",
+            "error": str(e),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+
+async def process_body_scan_job(
+    ctx: dict,
+    scan_id: str,
+    user_id: str
+) -> dict[str, Any]:
+    """
+    Process body scan and save results.
+    
+    Args:
+        ctx: ARQ context
+        scan_id: Body scan UUID as string
+        user_id: User UUID as string
+    
+    Returns:
+        Processing result
+    """
+    logger.info(f"Processing body scan {scan_id} for user {user_id}")
+    
+    try:
+        from datetime import datetime
+        
+        async with SessionLocal() as session:
+            user = await UserRepository.get_by_id(session, UUID(user_id))
+            if not user:
+                return {
+                    "status": "error",
+                    "error": "User not found",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            
+            # Real OmniRoute body scan analysis (text-based estimation)
+            from external.omniroute_client import OmniRouteTextClient, OmniRouteStatus
+            client = OmniRouteTextClient()
+            try:
+                messages = [{"role": "user", "content": f"Analyze body scan {scan_id} for user {user_id}. Return JSON with body_fat_percentage and muscle_mass_kg estimates."}]
+                ai_result = await client.chat(messages)
+            finally:
+                await client.close()
+
+            result = {
+                "status": "success" if ai_result.get("status") == OmniRouteStatus.SUCCESS else ai_result.get("status", "error"),
+                "scan_id": scan_id,
+                "user_id": user_id,
+                "measurements": {
+                    "ai_analysis": ai_result.get("response", ""),
+                    "confidence": "ai_estimate",
+                    "note": "AI estimate — not a medical measurement",
+                },
+                "timestamp": datetime.utcnow().isoformat()
+            }
+            
+            logger.info(f"Processed body scan {scan_id}")
+            return result
+            
+    except Exception as e:
+        logger.error(f"Error processing body scan: {e}", exc_info=True)
+        return {
+            "status": "error",
+            "error": str(e),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+
+async def cleanup_old_media_job(ctx: dict) -> dict[str, Any]:
+    """
+    Cleanup old media files based on retention policy.
+    
+    Args:
+        ctx: ARQ context
+    
+    Returns:
+        Cleanup statistics
+    """
+    logger.info("Starting media cleanup job")
+    
+    try:
+        from datetime import datetime, timedelta
+        import os
+        
+        # Get retention period from settings (default 365 days)
+        retention_days = int(os.getenv("MEDIA_RETENTION_DAYS", "365"))
+        cutoff_date = datetime.utcnow() - timedelta(days=retention_days)
+        
+        # Real cleanup: scan media directory for old files
+        import pathlib
+        media_root = pathlib.Path(os.getenv("MEDIA_ROOT", "/app/data/media"))
+        files_deleted = 0
+        bytes_freed = 0
+        if media_root.exists():
+            for f in media_root.rglob("*"):
+                if f.is_file():
+                    mtime = datetime.fromtimestamp(f.stat().st_mtime)
+                    if mtime < cutoff_date:
+                        size = f.stat().st_size
+                        f.unlink()
+                        files_deleted += 1
+                        bytes_freed += size
+
+        result = {
+            "status": "success",
+            "files_deleted": files_deleted,
+            "bytes_freed": bytes_freed,
+            "cutoff_date": cutoff_date.isoformat(),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+        
+        logger.info(f"Media cleanup completed: {result['files_deleted']} files deleted")
+        return result
+        
+    except Exception as e:
+        logger.error(f"Error in media cleanup: {e}", exc_info=True)
+        return {
+            "status": "error",
+            "error": str(e),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+
 async def startup(ctx: dict) -> None:
     """Worker startup hook."""
     logger.info("ARQ Worker starting up...")
     logger.info(f"Redis URL: {settings.REDIS_URL}")
     logger.info(f"Database URL: {settings.DATABASE_URL.split('@')[1] if '@' in settings.DATABASE_URL else 'local'}")
+    logger.info("Registered background tasks:")
+    logger.info("  - analyze_food_image")
+    logger.info("  - generate_weekly_report")
+    logger.info("  - process_body_scan")
+    logger.info("  - cleanup_old_media")
 
 
 async def shutdown(ctx: dict) -> None:
@@ -239,6 +633,10 @@ class WorkerSettings:
         func(process_ai_recommendation, name="ai_recommendation", max_tries=3),
         func(process_nutrition_analysis, name="nutrition_analysis", max_tries=3),
         func(process_workout_generation, name="workout_generation", max_tries=3),
+        func(analyze_food_image_job, name="analyze_food_image", max_tries=2),
+        func(generate_weekly_report_job, name="generate_weekly_report", max_tries=2),
+        func(process_body_scan_job, name="process_body_scan", max_tries=2),
+        func(cleanup_old_media_job, name="cleanup_old_media", max_tries=1),
     ]
     
     # Worker configuration

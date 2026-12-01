@@ -74,7 +74,7 @@ class UserService:
             profile_dict = {
                 'user_id': str(user.profile.user_id),
                 'height_cm': user.profile.height_cm,
-                'dob': user.profile.dob.isoformat() if user.profile.dob else None,
+                'date_of_birth': user.profile.date_of_birth.isoformat() if user.profile.date_of_birth else None,
                 'activity_level': user.profile.activity_level,
                 'weight_unit': user.profile.weight_unit,
                 'volume_unit': user.profile.volume_unit,
@@ -128,6 +128,35 @@ class FoodService:
             }
             for f in foods
         ]
+
+    @staticmethod
+    async def get_food_nutrients(session: AsyncSession, food_id: UUID) -> dict:
+        """Get nutrients for a food item."""
+        from repositories import FoodRepository
+        food = await FoodRepository.get_by_id(session, food_id)
+        if not food:
+            return {}
+        
+        nutrients = {}
+        for nutrient in food.nutrients:
+            nutrients[nutrient.nutrient_code] = {
+                "amount_per_100g": float(nutrient.amount_per_100g),
+                "unit": nutrient.unit,
+                "data_quality": nutrient.data_quality,
+            }
+        return nutrients
+
+    @staticmethod
+    async def search_restaurants(
+        session: AsyncSession,
+        query: str,
+        latitude: Optional[float] = None,
+        longitude: Optional[float] = None,
+        radius_km: float = 5.0,
+    ) -> list:
+        """Search restaurants (placeholder - integrate with external API)."""
+        # TODO: Integrate with restaurant API (Yelp, Google Places, etc.)
+        return []
 
     @staticmethod
     async def create_food_entry(
@@ -257,6 +286,107 @@ class ProgressService:
         await WeightEntryRepository.delete_soft(session, entry_id, user_id)
 
 
+class GoalService:
+    """Goal management."""
+
+    @staticmethod
+    async def create_goal(
+        session: AsyncSession,
+        user_id: UUID,
+        goal_type: str,
+        target_weight_kg: Optional[Decimal] = None,
+        target_date: Optional[date] = None,
+        calorie_target: Optional[int] = None,
+        macro_targets: Optional[dict] = None,
+    ):
+        """Create new goal."""
+        from models import Goal
+        
+        # Deactivate existing goals
+        active_goal = await GoalRepository.get_active_goal(session, user_id)
+        if active_goal:
+            active_goal.is_active = False
+        
+        goal = Goal(
+            user_id=user_id,
+            goal_type=goal_type,
+            target_weight_kg=target_weight_kg,
+            target_date=target_date,
+            calorie_target=calorie_target,
+            macro_targets=macro_targets,
+            is_active=True,
+        )
+        goal = await GoalRepository.create(session, goal)
+        return goal
+
+    @staticmethod
+    async def get_active_goal(session: AsyncSession, user_id: UUID):
+        """Get active goal."""
+        return await GoalRepository.get_active_goal(session, user_id)
+
+    @staticmethod
+    async def update_goal(
+        session: AsyncSession,
+        goal_id: UUID,
+        user_id: UUID,
+        goal_data: dict,
+    ):
+        """Update goal with ownership check."""
+        return await GoalRepository.update(session, goal_id, user_id, goal_data)
+
+
+class WaterService:
+    """Water intake tracking."""
+
+    @staticmethod
+    async def log_water(
+        session: AsyncSession,
+        user_id: UUID,
+        volume_ml: int,
+        logged_at: Optional[datetime] = None,
+    ):
+        """Log water intake."""
+        from models import WaterEntry
+        
+        entry = WaterEntry(
+            user_id=user_id,
+            logged_at=logged_at or datetime.utcnow(),
+            volume_ml=volume_ml,
+        )
+        session.add(entry)
+        await session.flush()
+        return entry
+
+    @staticmethod
+    async def get_daily_water(
+        session: AsyncSession,
+        user_id: UUID,
+        target_date: Optional[datetime] = None,
+    ) -> int:
+        """Get total water intake for a date."""
+        from sqlalchemy import and_, func, select
+        from models import WaterEntry
+        from datetime import date as date_type
+        
+        if not target_date:
+            target_date = datetime.combine(date_type.today(), datetime.min.time())
+        
+        date_start = datetime.combine(target_date.date(), datetime.min.time())
+        date_end = datetime.combine(target_date.date(), datetime.max.time())
+        
+        result = await session.execute(
+            select(func.sum(WaterEntry.volume_ml))
+            .where(and_(
+                WaterEntry.user_id == user_id,
+                WaterEntry.is_deleted == False,
+                WaterEntry.logged_at >= date_start,
+                WaterEntry.logged_at <= date_end,
+            ))
+        )
+        total = result.scalar() or 0
+        return int(total)
+
+
 class DashboardService:
     """Dashboard and analytics."""
 
@@ -287,9 +417,22 @@ class DashboardService:
         meals_logged = len(entries)
 
         for entry in entries:
-            # For now, estimate based on simple nutritional values
-            # In production, calculate from food nutrients
-            pass
+            for item in entry.items:
+                # Calculate nutrients based on portion
+                if item.food and item.food.nutrients:
+                    portion_multiplier = item.portion_value / Decimal("100")
+                    
+                    for nutrient in item.food.nutrients:
+                        amount = nutrient.amount_per_100g * portion_multiplier
+                        
+                        if nutrient.nutrient_code == "ENERC_KCAL":
+                            total_calories += amount
+                        elif nutrient.nutrient_code == "PROCNT":
+                            protein_g += amount
+                        elif nutrient.nutrient_code == "CHOCDF":
+                            carbs_g += amount
+                        elif nutrient.nutrient_code == "FAT":
+                            fat_g += amount
 
         today_stats = DashboardStats(
             date=target_date,
@@ -305,9 +448,20 @@ class DashboardService:
         week_entries, _ = await FoodEntryRepository.list_by_user_date(
             session, user_id, week_start, date_end, limit=10000
         )
-        week_avg_calories = Decimal("0")
-        if week_entries:
-            week_avg_calories = Decimal("1500")  # Placeholder
+        
+        # Calculate real week average
+        week_total_calories = Decimal("0")
+        week_days = set()
+        for entry in week_entries:
+            week_days.add(entry.eaten_at.date())
+            for item in entry.items:
+                if item.food and item.food.nutrients:
+                    portion_multiplier = item.portion_value / Decimal("100")
+                    for nutrient in item.food.nutrients:
+                        if nutrient.nutrient_code == "ENERC_KCAL":
+                            week_total_calories += nutrient.amount_per_100g * portion_multiplier
+        
+        week_avg_calories = week_total_calories / Decimal(len(week_days)) if week_days else Decimal("0")
 
         # Get latest weight
         latest_weight = await ProgressService.get_latest_weight(session, user_id)

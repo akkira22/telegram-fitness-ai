@@ -19,7 +19,7 @@ from database import get_db
 from models import User, Food, FoodEntry, FoodEntryItem, FoodNutrient
 from services import FoodService
 from repositories import UserRepository
-from schemas import (
+from schemas_extended import (
     BarcodeSearchRequest, BarcodeSearchResponse,
     OCRImageRequest, OCRFoodResponse,
     VoiceRecipeRequest, VoiceRecipeResponse,

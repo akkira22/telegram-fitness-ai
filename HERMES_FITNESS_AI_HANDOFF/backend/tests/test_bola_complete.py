@@ -70,7 +70,7 @@ async def test_workout_bola_delete(
         is_deleted=False
     )
     created = await WorkoutRepository.create(test_session, workout)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete User A's workout
     with pytest.raises(PermissionError) as exc_info:
@@ -81,7 +81,7 @@ async def test_workout_bola_delete(
     
     # User A can delete own workout
     await WorkoutRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await WorkoutRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -110,12 +110,12 @@ async def test_training_plan_bola_update(
         is_deleted=False
     )
     created = await TrainingPlanRepository.create(test_session, plan)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to update User A's plan
     with pytest.raises(PermissionError) as exc_info:
         await TrainingPlanRepository.update(
-            db_session,
+            test_session,
             created.id,
             user_b_id,
             {"name": "Hacked Plan"}
@@ -125,12 +125,12 @@ async def test_training_plan_bola_update(
     
     # User A can update own plan
     updated = await TrainingPlanRepository.update(
-        db_session,
+        test_session,
         created.id,
         user_a_id,
         {"name": "Updated Plan"}
     )
-    await db_session.commit()
+    await test_session.commit()
     
     assert updated.name == "Updated Plan"
 
@@ -154,7 +154,7 @@ async def test_training_plan_bola_delete(
         is_deleted=False
     )
     created = await TrainingPlanRepository.create(test_session, plan)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -164,7 +164,7 @@ async def test_training_plan_bola_delete(
     
     # User A can delete own plan
     await TrainingPlanRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await TrainingPlanRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -192,12 +192,12 @@ async def test_recovery_log_bola_update(
         is_deleted=False
     )
     created = await RecoveryRepository.create(test_session, recovery)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to update
     with pytest.raises(PermissionError) as exc_info:
         await RecoveryRepository.update(
-            db_session,
+            test_session,
             created.id,
             user_b_id,
             {"sleep_quality": 1}
@@ -207,12 +207,12 @@ async def test_recovery_log_bola_update(
     
     # User A can update own recovery log
     updated = await RecoveryRepository.update(
-        db_session,
+        test_session,
         created.id,
         user_a_id,
         {"sleep_quality": 5}
     )
-    await db_session.commit()
+    await test_session.commit()
     
     assert updated.sleep_quality == 5
 
@@ -235,7 +235,7 @@ async def test_recovery_log_bola_delete(
         is_deleted=False
     )
     created = await RecoveryRepository.create(test_session, recovery)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -245,7 +245,7 @@ async def test_recovery_log_bola_delete(
     
     # User A can delete own recovery log
     await RecoveryRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await RecoveryRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -271,12 +271,12 @@ async def test_body_scan_bola_update(
         is_deleted=False
     )
     created = await BodyScanRepository.create(test_session, scan)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to update
     with pytest.raises(PermissionError) as exc_info:
         await BodyScanRepository.update(
-            db_session,
+            test_session,
             created.id,
             user_b_id,
             {"status": "failed"}
@@ -286,12 +286,12 @@ async def test_body_scan_bola_update(
     
     # User A can update own scan
     updated = await BodyScanRepository.update(
-        db_session,
+        test_session,
         created.id,
         user_a_id,
         {"status": "processing"}
     )
-    await db_session.commit()
+    await test_session.commit()
     
     assert updated.status == "processing"
 
@@ -312,7 +312,7 @@ async def test_body_scan_bola_delete(
         is_deleted=False
     )
     created = await BodyScanRepository.create(test_session, scan)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -322,7 +322,7 @@ async def test_body_scan_bola_delete(
     
     # User A can delete own scan
     await BodyScanRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await BodyScanRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -349,12 +349,12 @@ async def test_body_metric_bola_update(
         is_deleted=False
     )
     created = await BodyMetricRepository.create(test_session, metric)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to update
     with pytest.raises(PermissionError) as exc_info:
         await BodyMetricRepository.update(
-            db_session,
+            test_session,
             created.id,
             user_b_id,
             {"weight_kg": Decimal("100.0")}
@@ -364,12 +364,12 @@ async def test_body_metric_bola_update(
     
     # User A can update own metric
     updated = await BodyMetricRepository.update(
-        db_session,
+        test_session,
         created.id,
         user_a_id,
         {"weight_kg": Decimal("74.5")}
     )
-    await db_session.commit()
+    await test_session.commit()
     
     assert updated.weight_kg == Decimal("74.5")
 
@@ -390,7 +390,7 @@ async def test_body_metric_bola_delete(
         is_deleted=False
     )
     created = await BodyMetricRepository.create(test_session, metric)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -400,7 +400,7 @@ async def test_body_metric_bola_delete(
     
     # User A can delete own metric
     await BodyMetricRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await BodyMetricRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -427,12 +427,12 @@ async def test_body_goal_bola_update(
         is_deleted=False
     )
     created = await BodyGoalRepository.create(test_session, goal)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to update
     with pytest.raises(PermissionError) as exc_info:
         await BodyGoalRepository.update(
-            db_session,
+            test_session,
             created.id,
             user_b_id,
             {"target_weight_kg": Decimal("80.0")}
@@ -442,12 +442,12 @@ async def test_body_goal_bola_update(
     
     # User A can update own goal
     updated = await BodyGoalRepository.update(
-        db_session,
+        test_session,
         created.id,
         user_a_id,
         {"target_weight_kg": Decimal("68.0")}
     )
-    await db_session.commit()
+    await test_session.commit()
     
     assert updated.target_weight_kg == Decimal("68.0")
 
@@ -469,7 +469,7 @@ async def test_body_goal_bola_delete(
         is_deleted=False
     )
     created = await BodyGoalRepository.create(test_session, goal)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -479,7 +479,7 @@ async def test_body_goal_bola_delete(
     
     # User A can delete own goal
     await BodyGoalRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await BodyGoalRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -506,12 +506,12 @@ async def test_goal_bola_update(
         is_deleted=False
     )
     created = await GoalRepository.create(test_session, goal)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to update
     with pytest.raises(PermissionError) as exc_info:
         await GoalRepository.update(
-            db_session,
+            test_session,
             created.id,
             user_b_id,
             {"target_weight_kg": Decimal("85.0")}
@@ -521,12 +521,12 @@ async def test_goal_bola_update(
     
     # User A can update own goal
     updated = await GoalRepository.update(
-        db_session,
+        test_session,
         created.id,
         user_a_id,
         {"target_weight_kg": Decimal("73.0")}
     )
-    await db_session.commit()
+    await test_session.commit()
     
     assert updated.target_weight_kg == Decimal("73.0")
 
@@ -548,7 +548,7 @@ async def test_goal_bola_delete(
         is_deleted=False
     )
     created = await GoalRepository.create(test_session, goal)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -558,7 +558,7 @@ async def test_goal_bola_delete(
     
     # User A can delete own goal
     await GoalRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await GoalRepository.get_active_goal(test_session, user_a_id)
     # Note: get_active_goal won't return deleted goals, so check directly if needed
@@ -585,7 +585,7 @@ async def test_food_entry_bola_delete_existing(
         is_deleted=False
     )
     created = await FoodEntryRepository.create(test_session, entry)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -595,7 +595,7 @@ async def test_food_entry_bola_delete_existing(
     
     # User A can delete own entry
     await FoodEntryRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await FoodEntryRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -621,7 +621,7 @@ async def test_weight_entry_bola_delete_existing(
         is_deleted=False
     )
     created = await WeightEntryRepository.create(test_session, entry)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B attempts to delete
     with pytest.raises(PermissionError) as exc_info:
@@ -631,7 +631,7 @@ async def test_weight_entry_bola_delete_existing(
     
     # User A can delete own entry
     await WeightEntryRepository.delete_soft(test_session, created.id, user_a_id)
-    await db_session.commit()
+    await test_session.commit()
     
     deleted = await WeightEntryRepository.get_by_id(test_session, created.id)
     assert deleted.is_deleted is True
@@ -667,7 +667,7 @@ async def test_workout_list_isolation(
         is_deleted=False
     )
     await WorkoutRepository.create(test_session, workout_b)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B lists workouts - should only see their own
     workouts_b, total_b = await WorkoutRepository.list_by_user(test_session, user_b_id)
@@ -706,7 +706,7 @@ async def test_body_scan_list_isolation(
         is_deleted=False
     )
     await BodyScanRepository.create(test_session, scan_b)
-    await db_session.commit()
+    await test_session.commit()
     
     # User B lists scans - should only see their own
     scans_b, total_b = await BodyScanRepository.get_by_user(test_session, user_b_id)
