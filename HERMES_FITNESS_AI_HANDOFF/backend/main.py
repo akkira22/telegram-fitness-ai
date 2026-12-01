@@ -117,7 +117,7 @@ async def root():
 # ========================================
 
 app.include_router(api_router)
-app.include_router(food_router)
+app.include_router(training_router)
 
 
 # ========================================

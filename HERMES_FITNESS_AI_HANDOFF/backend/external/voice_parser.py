@@ -23,8 +23,6 @@ class VoiceRecipeParser:
         (r'(\d+(?:\.\d+)?)\s*(?:g|grams?|gr)', (r'\1', 'g')),
         (r'(\d+(?:\.\d+)?)\s*(?:ml|milliliters?)', (r'\1', 'ml')),
         (r'(\d+(?:\.\d+)?)\s*(?:pieces?|pcs?)', (r'\1', 'piece')),
-        (r'(?:a\s+)?(?:large|medium|small)\s+([a-z]+)', 
-         (lambda m: ('1', 'piece'), m.group(1))),
     ]
     
     # Common food synonyms for matching
