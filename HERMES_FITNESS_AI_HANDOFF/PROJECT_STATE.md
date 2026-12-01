@@ -4,14 +4,14 @@
 
 ## Метаданные
 
-**Last updated (local):** 2026-12-01 15:03 UTC+3
-**Last updated (UTC):** 2026-12-01 12:03 UTC
+**Last updated (local):** 2026-12-01 15:09 UTC+3
+**Last updated (UTC):** 2026-12-01 12:09 UTC
 **Owner:** Илья (akira)
 **Project root:** `C:/Users/main/Documents/projects/eat/HERMES_FITNESS_AI_HANDOFF`
-**Git branch / commit:** main @ b438731 (Phase 0.5: CONFIG-001)
+**Git branch / commit:** main @ (pending: ARCH-001 Review commit)
 **Hermes version:** v0.22.7 (stable)
-**Current phase:** Phase 0.5 → Phase 1 (Architecture)
-**Phase status:** ✅ CONFIG-001 DONE → Ready for ARCH-001
+**Current phase:** Phase 1 (Architecture) — REVIEW & GAP RESOLUTION ✅
+**Phase status:** ARCH-001 APPROVED with contingencies → Ready for SCHEMA-001 & SETUP-001
 
 ## Краткий статус
 
