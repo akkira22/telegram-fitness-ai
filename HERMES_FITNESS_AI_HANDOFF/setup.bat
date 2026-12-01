@@ -114,10 +114,13 @@ REM 5. Замена placeholder в .env
 REM =========================================================================
 echo [5/7] Обновляю .env...
 
-powershell -Command "(Get-Content .env) -replace 'CHANGE_ME_TO_STRONG_PASSWORD', '%DB_PASS%' -replace 'CHANGE_ME_TO_STRONG_REDIS_PASSWORD', '%REDIS_PASS%' -replace 'GENERATE_STRONG_RANDOM_STRING_MIN_32_CHARS', '%JWT_SECRET%' -replace 'GENERATE_64_CHAR_HEX_STRING_32_BYTES', '%MEDIA_KEY%' | Set-Content .env.tmp"
-move /y .env.tmp .env >nul
-
-echo ✅ .env обновлён
+powershell -Command "(Get-Content .env) -replace 'CHANGE_ME_TO_STRONG_PASSWORD', '%DB_PASS%' -replace 'CHANGE_ME_TO_STRONG_REDIS_PASSWORD', '%REDIS_PASS%' -replace 'GENERATE_STRONG_RANDOM_STRING_MIN_32_CHARS', '%JWT_SECRET%' -replace 'GENERATE_64_CHAR_HEX_STRING_32_BYTES', '%MEDIA_KEY%' | Set-Content .env.tmp" 2>nul
+if errorlevel 1 (
+    echo ⚠️  Не удалось обновить .env автоматически, используйте текстовый редактор
+) else (
+    move /y .env.tmp .env >nul
+    echo ✅ .env обновлён
+)
 
 REM =========================================================================
 REM 6. Проверка обязательных настроек

@@ -97,76 +97,6 @@ async def authenticate_telegram(
 
 
 # ========================================
-# TEST-ONLY Auth Endpoints (for development)
-# ========================================
-
-@router.post("/auth/register", response_model=AuthTokenResponse)
-async def register_test_user(
-    data: dict,
-    session: AsyncSession = Depends(get_db),
-):
-    """TEST ONLY: Register user with simple telegram_id/username."""
-    import traceback
-    try:
-        telegram_id = data.get("telegram_id")
-        username = data.get("username")
-        
-        if not telegram_id:
-            raise HTTPException(status_code=400, detail="telegram_id required")
-        
-        # Get or create user
-        user = await UserService.get_or_create_user(
-            session,
-            telegram_id=telegram_id,
-            username=username,
-            first_name=username,
-        )
-        
-        await session.commit()
-        
-        # Create JWT token
-        access_token = create_access_token(str(user.id), user.telegram_id)
-        
-        return AuthTokenResponse(
-            access_token=access_token,
-            token_type="bearer",
-            expires_in=24 * 60 * 60,
-        )
-    except Exception as e:
-        print(f"ERROR in register_test_user: {e}")
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/auth/login", response_model=AuthTokenResponse)
-async def login_test_user(
-    data: dict,
-    session: AsyncSession = Depends(get_db),
-):
-    """TEST ONLY: Login with telegram_id."""
-    telegram_id = data.get("telegram_id")
-    
-    if not telegram_id:
-        raise HTTPException(status_code=400, detail="telegram_id required")
-    
-    # Find user
-    from repositories import UserRepository
-    user = await UserRepository.get_by_telegram_id(session, telegram_id)
-    
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    
-    # Create JWT token
-    access_token = create_access_token(str(user.id), user.telegram_id)
-    
-    return AuthTokenResponse(
-        access_token=access_token,
-        token_type="bearer",
-        expires_in=24 * 60 * 60,
-    )
-
-
-# ========================================
 # User Profile Endpoints
 # ========================================
 
@@ -176,18 +106,47 @@ async def get_me(
     session: AsyncSession = Depends(get_db),
 ):
     """Get current user profile."""
+    import logging
+    import traceback
+    
+    logger = logging.getLogger(__name__)
+    logger.info("=== /me endpoint called ===")
+    
+    # Debug: Check request state
     user_id_str = get_current_user_from_state(request)
+    logger.info(f"user_id from state: {user_id_str!r} (type: {type(user_id_str)})")
+    
     if not user_id_str:
+        logger.error("No user_id in request state")
         raise HTTPException(status_code=401, detail="Not authenticated")
     
     try:
+        # Parse UUID
+        logger.info(f"Parsing UUID from: {user_id_str}")
         user_id = UUID(user_id_str)
+        logger.info(f"Parsed user_id UUID: {user_id}")
+        
+        # Get profile
+        logger.info(f"Calling UserService.get_user_profile with user_id={user_id}")
         profile = await UserService.get_user_profile(session, user_id)
+        logger.info(f"Profile result: {profile!r}")
+        
         if not profile:
+            logger.error(f"User profile not found for user_id={user_id}")
             raise HTTPException(status_code=404, detail="User not found")
+        
+        logger.info(f"Returning profile: {type(profile)}")
         return profile
+    except ValueError as e:
+        logger.error(f"UUID parsing error: {e}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=400, detail=f"Invalid user_id format: {e}")
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.error(f"Unexpected error in /me: {e}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
 
 
 @router.get("/me/profile", response_model=UserProfileResponse)

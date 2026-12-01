@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     # FastAPI
     APP_NAME: str = "Telegram Fitness AI"
     APP_VERSION: str = "0.1.0"
-    DEBUG: bool = os.getenv("DEBUG", "False").lower() == "true"
+    DEBUG: bool = os.getenv("APP_DEBUG", os.getenv("DEBUG", "False")).lower() == "true"
     HOST: str = os.getenv("HOST", "0.0.0.0")
     PORT: int = int(os.getenv("PORT", "8000"))
 
@@ -31,10 +31,14 @@ class Settings(BaseSettings):
 
     # Telegram
     TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
-    TELEGRAM_ADMIN_IDS: list[int] = [
-        int(uid.strip()) for uid in os.getenv("TELEGRAM_ADMIN_IDS", "").split(",")
-        if uid.strip()
-    ]
+    TELEGRAM_ADMIN_IDS: str = os.getenv("TELEGRAM_ADMIN_IDS", "")
+    
+    @property
+    def telegram_admin_ids_list(self) -> list[int]:
+        """Parse TELEGRAM_ADMIN_IDS into list of integers."""
+        if not self.TELEGRAM_ADMIN_IDS:
+            return []
+        return [int(uid.strip()) for uid in self.TELEGRAM_ADMIN_IDS.split(",") if uid.strip()]
 
     # OmniRoute
     OMNIROUTE_BASE_URL: str = os.getenv("OMNIROUTE_BASE_URL", "http://localhost:20128")
@@ -44,9 +48,6 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-in-production")
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRY_MINUTES: int = 24 * 60  # 24 hours
-    
-    # Telegram Bot Secret (for initData validation)
-    TELEGRAM_BOT_SECRET: str = os.getenv("TELEGRAM_BOT_SECRET", "")
 
     # Logging
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")

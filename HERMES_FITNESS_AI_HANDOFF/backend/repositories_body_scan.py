@@ -34,9 +34,25 @@ class BodyScanRepository:
         return result.scalar_one_or_none()
     
     @staticmethod
-    async def update(session: AsyncSession, scan: BodyScan) -> BodyScan:
-        """Update body scan."""
-        await session.merge(scan)
+    async def update(session: AsyncSession, scan_id: UUID, user_id: UUID, scan_data: dict) -> BodyScan:
+        """Update body scan with ownership verification."""
+        result = await session.execute(
+            select(BodyScan).where(BodyScan.id == scan_id)
+        )
+        scan = result.scalar_one_or_none()
+        
+        if not scan:
+            raise ValueError(f"Body scan {scan_id} not found")
+        
+        # SECURITY: Verify ownership before update
+        if scan.user_id != user_id:
+            raise PermissionError(f"User {user_id} cannot update scan {scan_id} owned by {scan.user_id}")
+        
+        for key, value in scan_data.items():
+            if hasattr(scan, key):
+                setattr(scan, key, value)
+        
+        await session.flush()
         return scan
     
     @staticmethod
@@ -84,6 +100,21 @@ class BodyScanRepository:
             .limit(1)
         )
         return result.scalar_one_or_none()
+
+    @staticmethod
+    async def delete_soft(session: AsyncSession, scan_id: UUID, user_id: UUID) -> None:
+        """Soft delete body scan with ownership verification."""
+        result = await session.execute(
+            select(BodyScan).where(BodyScan.id == scan_id)
+        )
+        scan = result.scalar_one_or_none()
+        
+        if scan:
+            # SECURITY: Verify ownership before deletion
+            if scan.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete scan {scan_id} owned by {scan.user_id}")
+            scan.is_deleted = True
+            await session.flush()
 
 
 class BodyMetricRepository:
@@ -170,6 +201,43 @@ class BodyMetricRepository:
         )
         return result.scalar_one_or_none()
 
+    @staticmethod
+    async def update(session: AsyncSession, metric_id: UUID, user_id: UUID, metric_data: dict) -> BodyMetric:
+        """Update body metric with ownership verification."""
+        result = await session.execute(
+            select(BodyMetric).where(BodyMetric.id == metric_id)
+        )
+        metric = result.scalar_one_or_none()
+        
+        if not metric:
+            raise ValueError(f"Body metric {metric_id} not found")
+        
+        # SECURITY: Verify ownership before update
+        if metric.user_id != user_id:
+            raise PermissionError(f"User {user_id} cannot update metric {metric_id} owned by {metric.user_id}")
+        
+        for key, value in metric_data.items():
+            if hasattr(metric, key):
+                setattr(metric, key, value)
+        
+        await session.flush()
+        return metric
+
+    @staticmethod
+    async def delete_soft(session: AsyncSession, metric_id: UUID, user_id: UUID) -> None:
+        """Soft delete body metric with ownership verification."""
+        result = await session.execute(
+            select(BodyMetric).where(BodyMetric.id == metric_id)
+        )
+        metric = result.scalar_one_or_none()
+        
+        if metric:
+            # SECURITY: Verify ownership before deletion
+            if metric.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete metric {metric_id} owned by {metric.user_id}")
+            metric.is_deleted = True
+            await session.flush()
+
 
 class BodyGoalRepository:
     """Body goal data access."""
@@ -241,7 +309,38 @@ class BodyGoalRepository:
         return len(goals)
     
     @staticmethod
-    async def update(session: AsyncSession, goal: BodyGoal) -> BodyGoal:
-        """Update body goal."""
-        await session.merge(goal)
+    async def update(session: AsyncSession, goal_id: UUID, user_id: UUID, goal_data: dict) -> BodyGoal:
+        """Update body goal with ownership verification."""
+        result = await session.execute(
+            select(BodyGoal).where(BodyGoal.id == goal_id)
+        )
+        goal = result.scalar_one_or_none()
+        
+        if not goal:
+            raise ValueError(f"Body goal {goal_id} not found")
+        
+        # SECURITY: Verify ownership before update
+        if goal.user_id != user_id:
+            raise PermissionError(f"User {user_id} cannot update goal {goal_id} owned by {goal.user_id}")
+        
+        for key, value in goal_data.items():
+            if hasattr(goal, key):
+                setattr(goal, key, value)
+        
+        await session.flush()
         return goal
+
+    @staticmethod
+    async def delete_soft(session: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
+        """Soft delete body goal with ownership verification."""
+        result = await session.execute(
+            select(BodyGoal).where(BodyGoal.id == goal_id)
+        )
+        goal = result.scalar_one_or_none()
+        
+        if goal:
+            # SECURITY: Verify ownership before deletion
+            if goal.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete goal {goal_id} owned by {goal.user_id}")
+            goal.is_deleted = True
+            await session.flush()
