@@ -19,9 +19,13 @@ from backend.schemas import (
 )
 from backend.services import UserService, FoodService, ProgressService, DashboardService
 from backend.repositories import UserRepository
+from backend.app import routes_social
 
 # Create router
 router = APIRouter(prefix="/api/v1", tags=["v1"])
+
+# Include social routes
+router.include_router(routes_social.router)
 
 
 # ========================================
