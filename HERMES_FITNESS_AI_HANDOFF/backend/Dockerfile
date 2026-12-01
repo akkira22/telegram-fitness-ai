@@ -60,10 +60,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
     VIRTUAL_ENV=/opt/venv
 
 # Copy application code
-COPY backend/app /app/app
-COPY backend/migrations /app/migrations
 COPY backend/main.py /app/
-COPY backend/alembic.ini /app/
+COPY backend/migrations /app/migrations
 
 # Create data directories
 RUN mkdir -p /app/data/media /app/data/backups && \
@@ -79,5 +77,5 @@ HEALTHCHECK --interval=30s --timeout=10s --retries=3 --start-period=10s \
 # Expose port
 EXPOSE 8000
 
-# Run FastAPI with uvicorn
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Run application
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
