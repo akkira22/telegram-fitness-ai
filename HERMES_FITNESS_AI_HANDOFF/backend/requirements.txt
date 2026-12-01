@@ -12,20 +12,15 @@ python-multipart==0.0.6
 
 # Async & Concurrency
 httpx==0.25.2
-asyncpg==0.29.0
-aioredis==2.0.1
+asyncpg==0.32.0
 
 # Database & ORM
 sqlalchemy==2.0.23
 alembic==1.13.1
-asyncpg==0.29.0
+psycopg2-binary==2.9.13  # For Alembic sync migrations
 
-# Cache & Queue
+# Cache (redis.asyncio included in redis 5.0+)
 redis==5.0.1
-rq==1.14.1
-
-# Telegram Integration
-aiogram==3.3.0
 
 # Data Validation & Serialization
 pydantic==2.5.0
@@ -37,14 +32,9 @@ python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 python-dotenv==1.0.0
 
-# File Processing
-pillow==10.1.0
-python-multipart==0.0.6
-
 # Utilities
 python-dateutil==2.8.2
 pytz==2023.3
-uuid==1.30
 
 # Testing
 pytest==7.4.3
