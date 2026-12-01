@@ -143,7 +143,7 @@ class TrainingPlan(Base):
     target_goal = Column(String(100), nullable=True)
     is_active = Column(Boolean, nullable=False, server_default="false")
     is_prebuilt = Column(Boolean, nullable=False, server_default="false")
-    metadata = Column(JSONB, nullable=True)
+    plan_metadata = Column(JSONB, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default="CURRENT_TIMESTAMP")
     updated_at = Column(DateTime(timezone=True), nullable=False, server_default="CURRENT_TIMESTAMP")
 
