@@ -78,6 +78,9 @@ def run_migrations_online() -> None:
     if db_url:
         configuration["sqlalchemy.url"] = db_url
     
+    # Remove SQLite-specific parameters that PostgreSQL doesn't understand
+    configuration.pop("sqlalchemy.track_modifications", None)
+    
     connectable = engine_from_config(
         configuration,
         prefix="sqlalchemy.",

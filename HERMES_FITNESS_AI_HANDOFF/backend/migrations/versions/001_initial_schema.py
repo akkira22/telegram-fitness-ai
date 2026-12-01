@@ -236,7 +236,11 @@ def upgrade() -> None:
     op.create_index('ix_foods_name', 'foods', ['canonical_name'])
     op.create_index('ix_foods_barcode', 'foods', ['barcode'])
     op.create_index('ix_foods_source', 'foods', ['source'])
-    op.create_unique_constraint('uq_foods_barcode', 'foods', ['barcode', 'barcode_type'], sqlite_where="barcode IS NOT NULL")
+    # PostgreSQL: partial unique constraint on barcode (WHERE barcode IS NOT NULL)
+    op.execute(sa.text("""
+        CREATE UNIQUE INDEX uq_foods_barcode ON foods (barcode, barcode_type) 
+        WHERE barcode IS NOT NULL
+    """))
     
     # ----------------
     # Food Nutrients
@@ -513,26 +517,25 @@ def upgrade() -> None:
     op.create_index('ix_media_deleted', 'media_objects', ['soft_deleted', 'retention_until'])
     op.create_index('ix_media_hash', 'media_objects', ['hash_sha256'])
     
-    # Update body_scans to reference media_objects
-    if not op.get_bind().dialect.name == 'sqlite':
-        op.create_foreign_key(
-            'fk_scans_front',
-            'body_scans', 'media_objects',
-            ['front_photo_id'], ['id'],
-            ondelete='SET NULL'
-        )
-        op.create_foreign_key(
-            'fk_scans_side',
-            'body_scans', 'media_objects',
-            ['side_photo_id'], ['id'],
-            ondelete='SET NULL'
-        )
-        op.create_foreign_key(
-            'fk_scans_back',
-            'body_scans', 'media_objects',
-            ['back_photo_id'], ['id'],
-            ondelete='SET NULL'
-        )
+    # Create foreign keys for body_scans photo references (PostgreSQL)
+    op.create_foreign_key(
+        'fk_scans_front',
+        'body_scans', 'media_objects',
+        ['front_photo_id'], ['id'],
+        ondelete='SET NULL'
+    )
+    op.create_foreign_key(
+        'fk_scans_side',
+        'body_scans', 'media_objects',
+        ['side_photo_id'], ['id'],
+        ondelete='SET NULL'
+    )
+    op.create_foreign_key(
+        'fk_scans_back',
+        'body_scans', 'media_objects',
+        ['back_photo_id'], ['id'],
+        ondelete='SET NULL'
+    )
     
     # ==================
     # AI Interactions
@@ -611,87 +614,110 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Drop all tables in reverse dependency order."""
     
-    # Drop all foreign key dependent tables first
+    # Drop health_checks first (no dependencies)
     op.drop_index('ix_health_timestamp', table_name='health_checks')
     op.drop_table('health_checks')
     
+    # Drop audit events
     op.drop_index('ix_audit_created', table_name='audit_events')
     op.drop_index('ix_audit_entity', table_name='audit_events')
     op.drop_index('ix_audit_actor_date', table_name='audit_events')
     op.drop_table('audit_events')
     
+    # Drop notification preferences (depends on users)
     op.drop_table('notification_preferences')
     
+    # Drop AI interactions (depends on ai_jobs and users)
     op.drop_index('ix_interactions_user_date', table_name='ai_interactions')
     op.drop_table('ai_interactions')
     
+    # Drop body_scans BEFORE media_objects (has FK to media_objects)
+    op.drop_index('ix_scans_status', table_name='body_scans')
+    op.drop_index('ix_scans_user_date', table_name='body_scans')
+    op.drop_table('body_scans')
+    
+    # NOW drop media_objects (body_scans FK removed)
     op.drop_index('ix_media_hash', table_name='media_objects')
     op.drop_index('ix_media_deleted', table_name='media_objects')
     op.drop_index('ix_media_user_created', table_name='media_objects')
     op.drop_table('media_objects')
     
+    # Drop AI jobs (depends on users)
     op.drop_index('ix_jobs_created', table_name='ai_jobs')
     op.drop_index('ix_jobs_idempotency', table_name='ai_jobs')
     op.drop_index('ix_jobs_user_type', table_name='ai_jobs')
     op.drop_table('ai_jobs')
     
-    op.drop_index('ix_scans_status', table_name='body_scans')
-    op.drop_index('ix_scans_user_date', table_name='body_scans')
-    op.drop_table('body_scans')
-    
+    # Drop water entries (depends on users)
     op.drop_index('ix_water_deleted', table_name='water_entries')
     op.drop_index('ix_water_user_date', table_name='water_entries')
     op.drop_table('water_entries')
     
+    # Drop body measurements (depends on users)
     op.drop_index('ix_measurements_user_date', table_name='body_measurements')
     op.drop_table('body_measurements')
     
+    # Drop weight entries (depends on users)
     op.drop_index('ix_weight_deleted', table_name='weight_entries')
     op.drop_index('ix_weight_user_date', table_name='weight_entries')
     op.drop_table('weight_entries')
     
+    # Drop recipe ingredients (depends on recipes and foods)
     op.drop_index('ix_ingredients_recipe', table_name='recipe_ingredients')
     op.drop_table('recipe_ingredients')
     
+    # Drop recipes (depends on users)
     op.drop_index('ix_recipes_user', table_name='recipes')
     op.drop_table('recipes')
     
+    # Drop food entry items (depends on food_entries and foods)
     op.drop_index('ix_items_entry_food', table_name='food_entry_items')
     op.drop_table('food_entry_items')
     
+    # Drop food entries (depends on users)
     op.drop_index('ix_entries_deleted', table_name='food_entries')
     op.drop_index('ix_entries_user_date', table_name='food_entries')
     op.drop_table('food_entries')
     
+    # Drop food nutrients (depends on foods)
     op.drop_index('ix_nutrients_code', table_name='food_nutrients')
     op.drop_table('food_nutrients')
     
+    # Drop foods (no user dependency, but referenced by food_nutrients and food_entry_items already dropped)
     op.drop_index('ix_foods_source', table_name='foods')
     op.drop_index('ix_foods_barcode', table_name='foods')
     op.drop_index('ix_foods_name', table_name='foods')
     op.drop_table('foods')
     
+    # Drop invites (depends on groups)
     op.drop_index('ix_invites_revoked', table_name='invites')
     op.drop_index('ix_invites_group_expires', table_name='invites')
     op.drop_table('invites')
     
+    # Drop group members (depends on groups and users)
     op.drop_index('ix_group_members_user', table_name='group_members')
     op.drop_table('group_members')
     
+    # Drop groups (depends on users)
     op.drop_index('ix_groups_status', table_name='groups')
     op.drop_index('ix_groups_owner', table_name='groups')
     op.drop_table('groups')
     
+    # Drop consents (depends on users)
     op.drop_index('ix_consents_user_type', table_name='consents')
     op.drop_table('consents')
     
+    # Drop user settings (depends on users)
     op.drop_table('user_settings')
     
+    # Drop goals (depends on users)
     op.drop_index('ix_goals_user_active', table_name='goals')
     op.drop_table('goals')
     
+    # Drop profiles (depends on users)
     op.drop_table('profiles')
     
+    # Finally drop users (root table)
     op.drop_index('ix_users_deleted_at', table_name='users')
     op.drop_index('ix_users_created_at', table_name='users')
     op.drop_index('ix_users_telegram_id', table_name='users')
