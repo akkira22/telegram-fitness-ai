@@ -18,8 +18,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision = '002'
-down_revision = '001'
+revision = '003_phase3_training'
+down_revision = '001_initial_schema'
 branch_labels = None
 depends_on = None
 
@@ -45,6 +45,30 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id'),
     )
     op.create_index('ix_exercises_name', 'exercises', ['name'])
+
+    # ========================================
+    # TRAINING PLANS (must be before workouts - FK dependency)
+    # ========================================
+    op.create_table(
+        'training_plans',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False, server_default=sa.text('gen_random_uuid()')),
+        sa.Column('user_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('name', sa.String(256), nullable=False),
+        sa.Column('description', sa.Text(), nullable=True),
+        sa.Column('plan_type', sa.String(50), nullable=False),
+        sa.Column('duration_days', sa.Integer(), nullable=False, server_default='28'),
+        sa.Column('difficulty', sa.String(50), nullable=False, server_default='intermediate'),
+        sa.Column('target_goal', sa.String(100), nullable=True),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='false'),
+        sa.Column('is_prebuilt', sa.Boolean(), nullable=False, server_default='false'),
+        sa.Column('metadata', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.current_timestamp()),
+        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.current_timestamp()),
+        sa.CheckConstraint("plan_type IN ('strength', 'cardio', 'hypertrophy', 'endurance', 'custom')", name='check_plans_type'),
+        sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_plans_user_active', 'training_plans', ['user_id', 'is_active'])
 
     # ========================================
     # WORKOUTS
@@ -114,30 +138,6 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id'),
     )
     op.create_index('ix_recovery_user_date', 'recovery_logs', ['user_id', 'logged_at'])
-
-    # ========================================
-    # TRAINING PLANS
-    # ========================================
-    op.create_table(
-        'training_plans',
-        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False, server_default=sa.text('gen_random_uuid()')),
-        sa.Column('user_id', postgresql.UUID(as_uuid=True), nullable=True),
-        sa.Column('name', sa.String(256), nullable=False),
-        sa.Column('description', sa.Text(), nullable=True),
-        sa.Column('plan_type', sa.String(50), nullable=False),
-        sa.Column('duration_days', sa.Integer(), nullable=False, server_default='28'),
-        sa.Column('difficulty', sa.String(50), nullable=False, server_default='intermediate'),
-        sa.Column('target_goal', sa.String(100), nullable=True),
-        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='false'),
-        sa.Column('is_prebuilt', sa.Boolean(), nullable=False, server_default='false'),
-        sa.Column('metadata', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
-        sa.Column('created_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.current_timestamp()),
-        sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False, server_default=sa.func.current_timestamp()),
-        sa.CheckConstraint("plan_type IN ('strength', 'cardio', 'hypertrophy', 'endurance', 'custom')", name='check_plans_type'),
-        sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
-        sa.PrimaryKeyConstraint('id'),
-    )
-    op.create_index('ix_plans_user_active', 'training_plans', ['user_id', 'is_active'])
 
     # ========================================
     # PLAN DAYS

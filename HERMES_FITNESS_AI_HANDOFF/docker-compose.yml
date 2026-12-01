@@ -121,24 +121,25 @@ services:
 
   # Optional: React Frontend Development Server
   # Uncomment to enable frontend dev server on localhost:3000
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile.dev
-  #   container_name: fitness-ai-frontend
-  #   ports:
-  #     - "3000:3000"
-  #   volumes:
-  #     - ./frontend/src:/app/src
-  #     - ./frontend/public:/app/public
-  #   environment:
-  #     VITE_API_URL: http://localhost:8000/api/v1
-  #     VITE_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
-  #   depends_on:
-  #     - backend
-  #   networks:
-  #     - fitness-ai-net
-  #   restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: fitness-ai-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+    environment:
+      VITE_API_URL: http://localhost:8000/api/v1
+      VITE_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    depends_on:
+      - backend
+    networks:
+      - fitness-ai-net
+    restart: unless-stopped
 
 networks:
   fitness-ai-net:

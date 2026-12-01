@@ -38,6 +38,11 @@ def get_sqlalchemy_url():
     if not db_url:
         # Fallback to alembic.ini if set
         db_url = config.get_main_option("sqlalchemy.url")
+    
+    # Replace asyncpg with psycopg2 for synchronous migrations
+    if db_url and 'postgresql+asyncpg://' in db_url:
+        db_url = db_url.replace('postgresql+asyncpg://', 'postgresql+psycopg2://')
+    
     return db_url
 
 def run_migrations_offline() -> None:

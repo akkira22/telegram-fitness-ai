@@ -38,8 +38,8 @@ async def auth_middleware(request: Request, call_next):
     if request.url.path.startswith("/api/v1/health"):
         return await call_next(request)
     
-    # Auth endpoint doesn't need auth
-    if request.url.path == "/api/v1/auth/telegram" and request.method == "POST":
+    # Auth endpoints don't need auth
+    if request.url.path.startswith("/api/v1/auth/") and request.method == "POST":
         return await call_next(request)
 
     # Other endpoints require auth

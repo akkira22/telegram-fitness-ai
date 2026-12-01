@@ -45,7 +45,8 @@ async def health_live():
 async def health_ready(session: AsyncSession = Depends(get_db)):
     """Readiness probe."""
     try:
-        await session.execute("SELECT 1")
+        from sqlalchemy import text
+        await session.execute(text("SELECT 1"))
         db_status = "ready"
     except Exception as e:
         db_status = f"error: {str(e)}"
@@ -88,6 +89,76 @@ async def authenticate_telegram(
     # Create JWT token
     access_token = create_access_token(str(user.id), user.telegram_id)
 
+    return AuthTokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+        expires_in=24 * 60 * 60,
+    )
+
+
+# ========================================
+# TEST-ONLY Auth Endpoints (for development)
+# ========================================
+
+@router.post("/auth/register", response_model=AuthTokenResponse)
+async def register_test_user(
+    data: dict,
+    session: AsyncSession = Depends(get_db),
+):
+    """TEST ONLY: Register user with simple telegram_id/username."""
+    import traceback
+    try:
+        telegram_id = data.get("telegram_id")
+        username = data.get("username")
+        
+        if not telegram_id:
+            raise HTTPException(status_code=400, detail="telegram_id required")
+        
+        # Get or create user
+        user = await UserService.get_or_create_user(
+            session,
+            telegram_id=telegram_id,
+            username=username,
+            first_name=username,
+        )
+        
+        await session.commit()
+        
+        # Create JWT token
+        access_token = create_access_token(str(user.id), user.telegram_id)
+        
+        return AuthTokenResponse(
+            access_token=access_token,
+            token_type="bearer",
+            expires_in=24 * 60 * 60,
+        )
+    except Exception as e:
+        print(f"ERROR in register_test_user: {e}")
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/auth/login", response_model=AuthTokenResponse)
+async def login_test_user(
+    data: dict,
+    session: AsyncSession = Depends(get_db),
+):
+    """TEST ONLY: Login with telegram_id."""
+    telegram_id = data.get("telegram_id")
+    
+    if not telegram_id:
+        raise HTTPException(status_code=400, detail="telegram_id required")
+    
+    # Find user
+    from repositories import UserRepository
+    user = await UserRepository.get_by_telegram_id(session, telegram_id)
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Create JWT token
+    access_token = create_access_token(str(user.id), user.telegram_id)
+    
     return AuthTokenResponse(
         access_token=access_token,
         token_type="bearer",
