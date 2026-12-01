@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from backend.models import Food, FoodNutrient
+from models import Food, FoodNutrient
 
 
 class FoodServiceExtended:

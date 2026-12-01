@@ -12,7 +12,7 @@ from sqlalchemy import and_, desc, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from backend.models import (
+from models import (
     User, Profile, Goal, UserSettings,
     Food, FoodNutrient, FoodEntry, FoodEntryItem,
     WeightEntry, Recipe, RecipeIngredient

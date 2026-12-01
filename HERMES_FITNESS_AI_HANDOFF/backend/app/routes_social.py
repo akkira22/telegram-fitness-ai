@@ -10,15 +10,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.schemas_social import (
+from database import get_db
+from schemas_social import (
     FriendConnectionResponse, FriendListResponse,
     ChallengeGroupCreate, ChallengeGroupResponse, ChallengeGroupListResponse,
     GroupMessageCreate, GroupMessageResponse, GroupMessageListResponse,
     LeaderboardResponse, LeaderboardEntryResponse,
     UserAchievementResponse, AchievementProgressResponse, SocialDashboardResponse
 )
-from backend.services_social import (
+from services_social import (
     FriendsService, GroupsService, LeaderboardService, AchievementsService
 )
 

@@ -8,18 +8,18 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.models import User
-from backend.security import validate_telegram_init_data, create_access_token
-from backend.schemas import (
+from database import get_db
+from models import User
+from security import validate_telegram_init_data, create_access_token
+from schemas import (
     AuthInitData, AuthTokenResponse, UserProfileResponse,
     FoodEntryCreate, FoodEntryResponse, FoodEntryListResponse,
     WeightEntryCreate, WeightEntryResponse, WeightEntryListResponse,
     DashboardResponse
 )
-from backend.services import UserService, FoodService, ProgressService, DashboardService
-from backend.repositories import UserRepository
-from backend.app import routes_social
+from services import UserService, FoodService, ProgressService, DashboardService
+from repositories import UserRepository
+from app import routes_social
 
 # Create router
 router = APIRouter(prefix="/api/v1", tags=["v1"])

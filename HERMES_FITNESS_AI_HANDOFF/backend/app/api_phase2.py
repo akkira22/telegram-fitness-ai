@@ -5,8 +5,8 @@
 
 from fastapi import APIRouter
 
-from backend.app.routes import router as main_router
-from backend.app.routes_body_scan import router as body_scan_router
+from app.routes import router as main_router
+from app.routes_body_scan import router as body_scan_router
 
 # Combine all routers
 api_router = APIRouter()

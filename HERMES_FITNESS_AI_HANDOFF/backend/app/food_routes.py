@@ -15,20 +15,20 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFi
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from backend.database import get_db
-from backend.models import User, Food, FoodEntry, FoodEntryItem, FoodNutrient
-from backend.services import FoodService
-from backend.repositories import UserRepository
-from backend.schemas import (
+from database import get_db
+from models import User, Food, FoodEntry, FoodEntryItem, FoodNutrient
+from services import FoodService
+from repositories import UserRepository
+from schemas import (
     BarcodeSearchRequest, BarcodeSearchResponse,
     OCRImageRequest, OCRFoodResponse,
     VoiceRecipeRequest, VoiceRecipeResponse,
     RestaurantSearchRequest, RestaurantSearchResponse,
     FoodEntryCreate
 )
-from backend.external.barcode_client import BarcodeAPIClient
-from backend.external.omniroute_client import OmniRouteVisionClient
-from backend.external.voice_parser import VoiceRecipeParser
+from external.barcode_client import BarcodeAPIClient
+from external.omniroute_client import OmniRouteVisionClient
+from external.voice_parser import VoiceRecipeParser
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/food", tags=["food"])

@@ -14,10 +14,10 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from httpx import AsyncClient
 
-from backend.database import Base
-from backend.main import app
-from backend.models import User, Profile, UserSettings, Food, WeightEntry
-from backend.config import get_settings
+from database import Base
+from main import app
+from models import User, Profile, UserSettings, Food, WeightEntry
+from config import get_settings
 
 
 # Override database URL for testing

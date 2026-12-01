@@ -12,13 +12,13 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.filters import Command
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.models import User
-from backend.repositories_training import ExerciseRepository
-from backend.services_training import (
+from database import get_db
+from models import User
+from repositories_training import ExerciseRepository
+from services_training import (
     WorkoutService, RecoveryService, TrainingPlanService
 )
-from backend.schemas_training import (
+from schemas_training import (
     WorkoutCreate, WorkoutExerciseCreate,
     RecoveryLogCreate, TrainingPlanCreate, PlanDayCreate, PlanExerciseCreate
 )

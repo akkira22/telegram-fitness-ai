@@ -11,17 +11,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.models import User, FoodEntry, FoodEntryItem, WeightEntry
-from backend.security import validate_telegram_init_data, create_access_token
-from backend.schemas import (
+from database import get_db
+from models import User, FoodEntry, FoodEntryItem, WeightEntry
+from security import validate_telegram_init_data, create_access_token
+from schemas import (
     AuthInitData, AuthTokenResponse, UserProfileResponse,
     FoodEntryCreate, FoodEntryResponse, FoodEntryListResponse,
     WeightEntryCreate, WeightEntryResponse, WeightEntryListResponse,
     DashboardResponse, DashboardStats
 )
-from backend.services import UserService, FoodService, ProgressService, DashboardService
-from backend.repositories import UserRepository
+from services import UserService, FoodService, ProgressService, DashboardService
+from repositories import UserRepository
 
 router = APIRouter(prefix="/api/v1", tags=["v1"])
 

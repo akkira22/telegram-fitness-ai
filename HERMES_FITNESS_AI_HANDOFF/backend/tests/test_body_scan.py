@@ -10,12 +10,12 @@ from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.models_body_scan import BodyScan, BodyMetric, BodyGoal
-from backend.repositories_body_scan import (
+from models_body_scan import BodyScan, BodyMetric, BodyGoal
+from repositories_body_scan import (
     BodyScanRepository, BodyMetricRepository, BodyGoalRepository
 )
-from backend.services_body_scan import BodyScanService, BodyMetricService, BodyGoalService
-from backend.integration.omniglot_client import OmniglotClient
+from services_body_scan import BodyScanService, BodyMetricService, BodyGoalService
+from integration.omniglot_client import OmniglotClient
 
 
 class TestBodyScanRepository:

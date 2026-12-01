@@ -11,7 +11,7 @@ from sqlalchemy import and_, desc, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from backend.models_training import (
+from models_training import (
     Exercise, Workout, WorkoutExercise, RecoveryLog,
     TrainingPlan, PlanDay, PlanExercise
 )

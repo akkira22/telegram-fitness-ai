@@ -9,10 +9,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.repositories_training import (
+from repositories_training import (
     WorkoutRepository, RecoveryRepository, TrainingPlanRepository
 )
-from backend.schemas_training import (
+from schemas_training import (
     RecommendationRequest, WorkoutRecommendation,
     RecoveryRecommendation, PlanRecommendation
 )

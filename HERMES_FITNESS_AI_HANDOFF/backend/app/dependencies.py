@@ -9,10 +9,10 @@ from uuid import UUID
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.models import User
-from backend.repositories import UserRepository
-from backend.security import verify_access_token
+from database import get_db
+from models import User
+from repositories import UserRepository
+from security import verify_access_token
 
 
 async def get_current_user(

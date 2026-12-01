@@ -36,7 +36,7 @@ class TestBodyScanBotIntegration:
     
     async def test_bodyscan_bot_command(self, session):
         """Test /bodyscan bot command."""
-        from backend.bot_handlers_body_scan import BodyScanBotHandlers
+        from bot_handlers_body_scan import BodyScanBotHandlers
         
         response = await BodyScanBotHandlers.handle_bodyscan_command(
             user_id=None,
@@ -48,7 +48,7 @@ class TestBodyScanBotIntegration:
     
     async def test_metrics_bot_command(self, session):
         """Test /metrics bot command."""
-        from backend.bot_handlers_body_scan import BodyScanBotHandlers
+        from bot_handlers_body_scan import BodyScanBotHandlers
         
         response = await BodyScanBotHandlers.handle_metrics_command(
             user_id=None,
@@ -59,7 +59,7 @@ class TestBodyScanBotIntegration:
     
     async def test_progress_bot_command(self, session):
         """Test /progress bot command."""
-        from backend.bot_handlers_body_scan import BodyScanBotHandlers
+        from bot_handlers_body_scan import BodyScanBotHandlers
         
         response = await BodyScanBotHandlers.handle_progress_command(
             user_id=None,

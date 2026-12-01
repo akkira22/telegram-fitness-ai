@@ -10,12 +10,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, desc
 
-from backend.models_social import (
+from models_social import (
     FriendConnection, ChallengeGroup, GroupMember, GroupMessage,
     Leaderboard, Achievement, UserAchievement
 )
-from backend.models import User
-from backend.schemas_social import (
+from models import User
+from schemas_social import (
     FriendConnectionResponse, ChallengeGroupResponse, GroupMessageResponse,
     LeaderboardEntryResponse, UserAchievementResponse, AchievementResponse
 )

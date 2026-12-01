@@ -10,15 +10,15 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.models import (
+from models import (
     User, Profile, Goal, UserSettings, Food, FoodEntry, FoodEntryItem,
     WeightEntry, Recipe
 )
-from backend.repositories import (
+from repositories import (
     UserRepository, ProfileRepository, GoalRepository,
     FoodRepository, FoodEntryRepository, WeightEntryRepository
 )
-from backend.schemas import (
+from schemas import (
     UserCreate, UserProfileResponse, FoodEntryCreate, WeightEntryCreate,
     FoodEntryResponse, WeightEntryResponse, DashboardStats, DashboardResponse
 )

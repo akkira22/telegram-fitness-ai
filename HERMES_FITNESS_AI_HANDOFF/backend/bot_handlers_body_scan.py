@@ -10,8 +10,8 @@ from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.repositories_body_scan import BodyMetricRepository, BodyGoalRepository
-from backend.services_body_scan import BodyScanService, BodyMetricService, BodyGoalService
+from repositories_body_scan import BodyMetricRepository, BodyGoalRepository
+from services_body_scan import BodyScanService, BodyMetricService, BodyGoalService
 
 
 class BodyScanBotHandlers:

@@ -11,13 +11,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Form, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.schemas_body_scan import (
+from database import get_db
+from schemas_body_scan import (
     BodyScanCreate, BodyScanResponse, BodyMetricCreate, BodyMetricResponse,
     BodyMetricListResponse, ProgressComparison, BodyGoalCreate, BodyGoalResponse
 )
-from backend.services_body_scan import BodyScanService, BodyMetricService, BodyGoalService
-from backend.repositories_body_scan import BodyScanRepository, BodyMetricRepository, BodyGoalRepository
+from services_body_scan import BodyScanService, BodyMetricService, BodyGoalService
+from repositories_body_scan import BodyScanRepository, BodyMetricRepository, BodyGoalRepository
 
 
 router = APIRouter(prefix="/api/v1/body", tags=["body-scan"])

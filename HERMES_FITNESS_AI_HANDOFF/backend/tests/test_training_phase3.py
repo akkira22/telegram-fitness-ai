@@ -11,17 +11,17 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.testclient import TestClient
 
-from backend.main import app
-from backend.models_training import (
+from main import app
+from models_training import (
     Exercise, Workout, WorkoutExercise, RecoveryLog, TrainingPlan, PlanDay, PlanExercise
 )
-from backend.repositories_training import (
+from repositories_training import (
     WorkoutRepository, RecoveryRepository, TrainingPlanRepository
 )
-from backend.services_training import (
+from services_training import (
     WorkoutService, RecoveryService, TrainingPlanService
 )
-from backend.schemas_training import (
+from schemas_training import (
     WorkoutCreate, WorkoutExerciseCreate, RecoveryLogCreate, TrainingPlanCreate, PlanDayCreate, PlanExerciseCreate
 )
 

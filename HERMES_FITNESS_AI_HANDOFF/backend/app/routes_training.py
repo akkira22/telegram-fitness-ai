@@ -10,17 +10,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.database import get_db
-from backend.schemas_training import (
+from database import get_db
+from schemas_training import (
     WorkoutCreate, WorkoutResponse, WorkoutListResponse,
     RecoveryLogCreate, RecoveryLogResponse, RecoveryListResponse,
     TrainingPlanCreate, TrainingPlanResponse, TrainingPlanListResponse,
     RecommendationRequest, WorkoutRecommendation, RecoveryRecommendation, PlanRecommendation
 )
-from backend.services_training import (
+from services_training import (
     WorkoutService, RecoveryService, TrainingPlanService
 )
-from backend.ai_recommendations import AIRecommendationService
+from ai_recommendations import AIRecommendationService
 
 router = APIRouter(prefix="/api/v1/training", tags=["training"])
 

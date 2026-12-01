@@ -12,7 +12,7 @@ from sqlalchemy import and_, desc, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from backend.models_body_scan import BodyScan, BodyMetric, BodyGoal
+from models_body_scan import BodyScan, BodyMetric, BodyGoal
 
 
 class BodyScanRepository:

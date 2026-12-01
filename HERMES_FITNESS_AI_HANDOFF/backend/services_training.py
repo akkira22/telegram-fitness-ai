@@ -9,14 +9,14 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.models_training import (
+from models_training import (
     Exercise, Workout, WorkoutExercise, RecoveryLog,
     TrainingPlan, PlanDay, PlanExercise
 )
-from backend.repositories_training import (
+from repositories_training import (
     ExerciseRepository, WorkoutRepository, RecoveryRepository, TrainingPlanRepository
 )
-from backend.schemas_training import (
+from schemas_training import (
     WorkoutCreate, WorkoutResponse, WorkoutListResponse,
     RecoveryLogCreate, RecoveryLogResponse, RecoveryListResponse,
     TrainingPlanCreate, TrainingPlanResponse, TrainingPlanListResponse,

@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Copy requirements
-COPY backend/requirements.txt .
+COPY requirements.txt .
 
 # Create virtual environment and install dependencies
 RUN python -m venv /opt/venv && \
@@ -60,8 +60,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     VIRTUAL_ENV=/opt/venv
 
 # Copy application code
-COPY backend/main.py /app/
-COPY backend/migrations /app/migrations
+COPY . /app/
 
 # Create data directories
 RUN mkdir -p /app/data/media /app/data/backups && \

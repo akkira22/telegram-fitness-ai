@@ -12,11 +12,11 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from httpx import AsyncClient
 
-from backend.database import Base
-from backend.main import app
-from backend.models import User, Profile, UserSettings, FoodEntry, FoodEntryItem, Food, WeightEntry
-from backend.security import create_access_token
-from backend.repositories import UserRepository
+from database import Base
+from main import app
+from models import User, Profile, UserSettings, FoodEntry, FoodEntryItem, Food, WeightEntry
+from security import create_access_token
+from repositories import UserRepository
 
 
 @pytest.fixture(scope="session")

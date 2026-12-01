@@ -9,13 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime
 from uuid import UUID
 
-from backend.config import get_settings
-from backend.database import get_db
-from backend.app.routes import router as api_router
-from backend.app.routes_training import router as training_router
-from backend.repositories import UserRepository
-from backend.security import verify_access_token
-from backend.models import User
+from config import get_settings
+from database import get_db
+from app.routes import router as api_router
+from app.routes_training import router as training_router
+from repositories import UserRepository
+from security import verify_access_token
+from models import User
 
 settings = get_settings()
 

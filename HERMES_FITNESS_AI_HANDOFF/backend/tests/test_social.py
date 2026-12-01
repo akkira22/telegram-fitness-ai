@@ -9,12 +9,12 @@ from uuid import uuid4
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-from backend.models import User
-from backend.models_social import (
+from models import User
+from models_social import (
     FriendConnection, ChallengeGroup, GroupMember, GroupMessage,
     Leaderboard, Achievement, UserAchievement
 )
-from backend.services_social import (
+from services_social import (
     FriendsService, GroupsService, LeaderboardService, AchievementsService
 )
 

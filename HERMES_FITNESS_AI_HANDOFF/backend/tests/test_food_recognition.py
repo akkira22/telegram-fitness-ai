@@ -12,11 +12,11 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend.models import Base, User, Food, FoodNutrient, FoodEntry, FoodEntryItem
-from backend.external.barcode_client import BarcodeAPIClient
-from backend.external.omniroute_client import OmniRouteVisionClient
-from backend.external.voice_parser import VoiceRecipeParser
-from backend.services_extended import FoodServiceExtended
+from models import Base, User, Food, FoodNutrient, FoodEntry, FoodEntryItem
+from external.barcode_client import BarcodeAPIClient
+from external.omniroute_client import OmniRouteVisionClient
+from external.voice_parser import VoiceRecipeParser
+from services_extended import FoodServiceExtended
 
 
 # ============================================================================
