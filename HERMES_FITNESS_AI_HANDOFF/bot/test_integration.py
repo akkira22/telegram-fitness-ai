@@ -5,8 +5,8 @@
 
 import asyncio
 import sys
-from bot.client import BackendClient
-from bot.config import config
+from client import BackendClient
+from config import config
 
 
 async def test_bot_integration():

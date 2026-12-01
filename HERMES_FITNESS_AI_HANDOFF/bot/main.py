@@ -12,10 +12,10 @@ from telegram.ext import (
     filters,
 )
 
-from bot.config import config
-from bot.handlers.basic import cmd_start, cmd_help, cmd_stats
-from bot.handlers.quick_actions import cmd_addwater, cmd_weight
-from bot.handlers.food import handle_photo, handle_voice
+from config import config
+from handlers.basic import cmd_start, cmd_help, cmd_stats
+from handlers.quick_actions import cmd_addwater, cmd_weight
+from handlers.food import handle_photo, handle_voice
 
 # Configure logging
 logging.basicConfig(

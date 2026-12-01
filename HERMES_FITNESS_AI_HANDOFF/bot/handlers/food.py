@@ -8,7 +8,7 @@ import asyncio
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from bot.client import backend_client
+from client import backend_client
 
 logger = logging.getLogger(__name__)
 

@@ -7,8 +7,8 @@ import logging
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import ContextTypes
 
-from bot.client import backend_client
-from bot.config import config
+from client import backend_client
+from config import config
 
 logger = logging.getLogger(__name__)
 

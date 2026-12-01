@@ -8,7 +8,7 @@ from typing import Optional, Dict, Any
 import httpx
 from datetime import datetime
 
-from bot.config import config
+from config import config
 
 logger = logging.getLogger(__name__)
 
