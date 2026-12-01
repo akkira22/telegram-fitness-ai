@@ -43,38 +43,26 @@ export function useAuth() {
         console.log('No existing session, starting authentication flow...')
       }
 
-      // Development mode: use test auth
+      // Development mode: skip auth, use a mock user for UI testing
       if (DEV_MODE) {
-        console.log('🔧 Development mode: using test authentication')
-        try {
-          const testTelegramId = 123456789
-          const testUsername = 'test_user'
-          
+        console.log('🔧 Development mode: bypassing auth, showing UI without backend user')
+        // Try to get existing session first
+        const storedToken = localStorage.getItem('session_token')
+        if (storedToken) {
           try {
-            console.log('Trying to login with test user...')
-            await apiClient.authenticateDev(testTelegramId)
-          } catch (loginErr: any) {
-            // If login fails, try register
-            if (loginErr.response?.status === 404) {
-              console.log('User not found, registering...')
-              await apiClient.registerDev(testTelegramId, testUsername)
-            } else {
-              throw loginErr
-            }
+            const userResponse = await apiClient.getMe()
+            console.log('✅ Restored session from localStorage')
+            setUser(userResponse.data)
+            setLoading(false)
+            return
+          } catch {
+            localStorage.removeItem('session_token')
           }
-
-          // Fetch user data
-          const userResponse = await apiClient.getMe()
-          console.log('✅ Dev authentication successful')
-          setUser(userResponse.data)
-          setLoading(false)
-          return
-        } catch (err: any) {
-          console.error('❌ Dev auth failed:', err)
-          setError(err.message || 'Development authentication failed')
-          setLoading(false)
-          return
         }
+        // No session — show auth prompt instead of crashing
+        setError('Открой приложение через Telegram бота: @weight_loss_ru_bot → /start')
+        setLoading(false)
+        return
       }
 
       // Production: Try Telegram authentication

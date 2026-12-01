@@ -94,9 +94,9 @@ class UserService:
         if user.settings:
             settings_dict = {
                 'user_id': str(user.settings.user_id),
-                'notifications_enabled': user.settings.notifications_enabled,
+                'theme': user.settings.theme,
+                'locale': user.settings.locale,
                 'timezone': user.settings.timezone,
-                'language': user.settings.language,
             }
 
         return UserProfileResponse(
