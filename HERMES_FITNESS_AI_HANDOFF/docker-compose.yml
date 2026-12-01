@@ -1,0 +1,153 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: fitness-ai-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-fitness_ai}
+      POSTGRES_USER: ${DB_USER:-app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-app} -d ${DB_NAME:-fitness_ai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fitness-ai-net
+    restart: unless-stopped
+
+  # Redis Cache & Queue
+  redis:
+    image: redis:7-alpine
+    container_name: fitness-ai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fitness-ai-net
+    restart: unless-stopped
+
+  # FastAPI Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fitness-ai-backend
+    environment:
+      # App
+      APP_ENV: ${APP_ENV:-development}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      
+      # Database
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-app}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-fitness_ai}
+      SQLALCHEMY_ECHO: ${SQLALCHEMY_ECHO:-false}
+      
+      # Cache & Queue
+      REDIS_URL: redis://redis:6379/0
+      
+      # Telegram
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_OWNER_IDS: ${TELEGRAM_OWNER_IDS:-}
+      
+      # OmniRoute
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://host.docker.internal:20128/v1}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY}
+      OMNIROUTE_MODEL_TEXT: ${OMNIROUTE_MODEL_TEXT:-auto/best-fast}
+      OMNIROUTE_MODEL_VISION: ${OMNIROUTE_MODEL_VISION:-auto/best-vision}
+      OMNIROUTE_TIMEOUT_SECONDS: ${OMNIROUTE_TIMEOUT_SECONDS:-90}
+      OMNIROUTE_MAX_RETRIES: ${OMNIROUTE_MAX_RETRIES:-2}
+      OMNIROUTE_DISABLE_CACHE_FOR_PERSONAL_DATA: ${OMNIROUTE_DISABLE_CACHE_FOR_PERSONAL_DATA:-true}
+      
+      # Security & Encryption
+      JWT_SECRET: ${JWT_SECRET}
+      MEDIA_ENCRYPTION_KEY: ${MEDIA_ENCRYPTION_KEY}
+      MEDIA_BACKUP_ENCRYPTION_KEY: ${MEDIA_BACKUP_ENCRYPTION_KEY:-}
+      
+      # CORS & Security
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      
+      # Media Storage
+      MEDIA_ROOT: /app/data/media
+      MEDIA_RETENTION_DAYS: ${MEDIA_RETENTION_DAYS:-365}
+      
+      # Feature Flags
+      ENABLE_BODY_SCAN: ${ENABLE_BODY_SCAN:-false}
+      ENABLE_WORKOUT_TRACKING: ${ENABLE_WORKOUT_TRACKING:-false}
+    
+    ports:
+      - "8000:8000"
+    
+    volumes:
+      - ./backend:/app
+      - media_storage:/app/data/media
+      - ./data/backups:/app/data/backups
+    
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    networks:
+      - fitness-ai-net
+    
+    restart: unless-stopped
+    
+    # On Windows, comment out the user/group settings below
+    # user: "1000:1000"
+
+  # Optional: React Frontend Development Server
+  # Uncomment to enable frontend dev server on localhost:3000
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile.dev
+  #   container_name: fitness-ai-frontend
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./frontend/src:/app/src
+  #     - ./frontend/public:/app/public
+  #   environment:
+  #     VITE_API_URL: http://localhost:8000/api/v1
+  #     VITE_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+  #   depends_on:
+  #     - backend
+  #   networks:
+  #     - fitness-ai-net
+  #   restart: unless-stopped
+
+networks:
+  fitness-ai-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  media_storage:
+    driver: local

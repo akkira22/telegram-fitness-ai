@@ -1,0 +1,31 @@
+# ============================================================================
+# backend/requirements-bot.txt — MVP-BOT-CORE Dependencies
+# ============================================================================
+# Python 3.12.16 — Telegram Bot (requires aiogram, aiohttp, etc.)
+# Install: pip install -r requirements-bot.txt
+# ============================================================================
+
+# Telegram Bot Framework
+aiogram==3.3.0
+
+# HTTP Client for Bot
+aiohttp==3.9.5
+
+# Bot utilities
+magic-filter==1.7.0
+
+# File processing
+aiofiles==23.2.1
+
+# From MVP-BACKEND-CORE (shared)
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+python-dateutil==2.8.2
+pytz==2023.3
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1

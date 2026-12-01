@@ -1,0 +1,387 @@
+/* ============================================================================
+   frontend/src/components/Social/Social.css — Social Features Styles
+   ============================================================================ */
+
+/* Container styles */
+.friends-container,
+.groups-container,
+.leaderboard-container,
+.achievements-container {
+  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  color: white;
+  margin-bottom: 20px;
+}
+
+.friends-container h2,
+.groups-container h2,
+.leaderboard-container h2,
+.achievements-container h2 {
+  margin: 0 0 20px 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* Loading and error states */
+.social-loading {
+  text-align: center;
+  padding: 40px;
+  color: #667eea;
+  font-weight: 500;
+}
+
+.social-error {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.empty-state {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  font-style: italic;
+  padding: 20px;
+}
+
+/* Friends list */
+.friends-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px 0;
+}
+
+.friend-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border-left: 3px solid #fbbf24;
+}
+
+.friend-status {
+  font-weight: 600;
+}
+
+.friend-status.accepted {
+  color: #86efac;
+}
+
+.friend-status.pending {
+  color: #fbbf24;
+}
+
+/* Groups grid */
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.group-card {
+  background: rgba(255, 255, 255, 0.95);
+  color: #333;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.group-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.group-card h3 {
+  margin: 0 0 10px 0;
+  color: #667eea;
+  font-size: 18px;
+}
+
+.group-type {
+  color: #666;
+  font-size: 12px;
+  margin: 5px 0;
+}
+
+.group-description {
+  color: #555;
+  font-size: 13px;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+.group-members {
+  color: #764ba2;
+  font-weight: 600;
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+/* Forms */
+.create-group-form {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 16px;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+
+.create-group-form input,
+.create-group-form textarea,
+.create-group-form select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-family: inherit;
+}
+
+.create-group-form input::placeholder,
+.create-group-form textarea::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.create-group-form input option {
+  background: #333;
+  color: white;
+}
+
+/* Buttons */
+.create-group-btn,
+.join-btn,
+.refresh-btn,
+.submit-btn,
+.period-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 14px;
+}
+
+.create-group-btn {
+  background: #fbbf24;
+  color: #333;
+  margin-bottom: 16px;
+}
+
+.create-group-btn:hover {
+  background: #f59e0b;
+  transform: scale(1.02);
+}
+
+.join-btn {
+  background: #667eea;
+  color: white;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.join-btn:hover {
+  background: #5568d3;
+}
+
+.refresh-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  margin-top: 16px;
+}
+
+.refresh-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.submit-btn {
+  background: #86efac;
+  color: #333;
+}
+
+.submit-btn:hover {
+  background: #6ee7a0;
+}
+
+.period-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  margin: 0 5px 10px 0;
+}
+
+.period-btn.active {
+  background: #fbbf24;
+  color: #333;
+}
+
+/* Leaderboard */
+.period-selector {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+.leaderboard-table thead {
+  background: #667eea;
+  color: white;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+  color: #333;
+}
+
+.leaderboard-table tbody tr:hover {
+  background: #f5f5f5;
+}
+
+.leaderboard-table tbody tr.current-user {
+  background: #fef3c7;
+  font-weight: 600;
+}
+
+.rank {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.score {
+  color: #667eea;
+  font-weight: 600;
+}
+
+.progress {
+  min-width: 150px;
+}
+
+.progress-bar {
+  background: #e0e0e0;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #667eea, #764ba2);
+  height: 100%;
+  transition: width 0.3s;
+}
+
+/* Achievements grid */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.achievement-badge {
+  background: rgba(255, 255, 255, 0.95);
+  color: #333;
+  padding: 16px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s;
+  border: 2px solid transparent;
+}
+
+.achievement-badge:hover {
+  transform: scale(1.05);
+}
+
+.achievement-badge.common {
+  border-color: #d1d5db;
+}
+
+.achievement-badge.rare {
+  border-color: #3b82f6;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(255, 255, 255, 0.95));
+}
+
+.achievement-badge.epic {
+  border-color: #a855f7;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(255, 255, 255, 0.95));
+}
+
+.achievement-badge.legendary {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(255, 255, 255, 0.95));
+}
+
+.badge-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.achievement-badge h4 {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #667eea;
+}
+
+.badge-description {
+  font-size: 11px;
+  color: #666;
+  margin: 4px 0;
+  line-height: 1.3;
+}
+
+.earned-date {
+  font-size: 10px;
+  color: #999;
+  margin: 8px 0 0 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .groups-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .achievements-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .leaderboard-table {
+    font-size: 12px;
+  }
+
+  .leaderboard-table th,
+  .leaderboard-table td {
+    padding: 8px;
+  }
+
+  .period-selector {
+    gap: 4px;
+  }
+
+  .period-btn {
+    padding: 8px 12px;
+    font-size: 12px;
+    margin: 0 2px 8px 0;
+  }
+}

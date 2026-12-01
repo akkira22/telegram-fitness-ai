@@ -1,0 +1,56 @@
+# ============================================================================
+# backend/requirements.txt — Python Dependencies
+# ============================================================================
+# FastAPI backend requirements pinned to specific versions for reproducibility.
+# Update: pip install --upgrade pip-tools && pip-compile requirements.in
+# ============================================================================
+
+# Core Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Async & Concurrency
+httpx==0.25.2
+asyncpg==0.32.0
+
+# Database & ORM
+sqlalchemy==2.0.23
+alembic==1.13.1
+psycopg2-binary==2.9.13  # For Alembic sync migrations
+
+# Cache (redis.asyncio included in redis 5.0+)
+redis==5.0.1
+
+# Data Validation & Serialization
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Security & Encryption
+cryptography==41.0.7
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-dotenv==1.0.0
+
+# Utilities
+python-dateutil==2.8.2
+pytz==2023.3
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+httpx[testing]==0.25.2
+
+# Development
+black==23.12.0
+ruff==0.1.11
+mypy==1.7.1
+isort==5.13.2
+
+# Logging & Monitoring
+structlog==23.3.0
+python-json-logger==2.0.7
+
+# Production Server (optional, for gunicorn)
+gunicorn==21.2.0
