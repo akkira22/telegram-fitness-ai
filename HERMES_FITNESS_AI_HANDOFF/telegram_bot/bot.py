@@ -10,7 +10,7 @@ from typing import Optional
 
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import BotCommand, BotCommandScope
+from aiogram.types import BotCommand, BotCommandScopeDefault
 
 from telegram_bot.config import get_bot_settings, BOT_COMMANDS
 from telegram_bot.handlers import router
@@ -54,7 +54,7 @@ class FitnessBotCore:
             for cmd, desc in BOT_COMMANDS.items()
         ]
 
-        await self.bot.set_my_commands(commands, scope=BotCommandScope())
+        await self.bot.set_my_commands(commands, scope=BotCommandScopeDefault())
         logger.info(f"✓ Set {len(commands)} bot commands")
 
     async def start_polling(self):
