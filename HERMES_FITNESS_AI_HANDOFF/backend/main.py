@@ -12,7 +12,7 @@ from uuid import UUID
 from backend.config import get_settings
 from backend.database import get_db
 from backend.app.routes import router as api_router
-from backend.app.food_routes import router as food_router
+from backend.app.routes_training import router as training_router
 from backend.repositories import UserRepository
 from backend.security import verify_access_token
 from backend.models import User
@@ -117,6 +117,7 @@ async def root():
 # ========================================
 
 app.include_router(api_router)
+app.include_router(food_router)
 
 
 # ========================================
