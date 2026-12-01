@@ -1,0 +1,47 @@
+# Локальная конфигурация Hermes для проекта Telegram Fitness AI
+# Расширяет ~/.hermes/config.yaml с настройками per-task маршрутизации
+# для advanced-delegation плагина
+
+# Delegation configuration для per-task маршрутизации моделей
+delegation:
+  backend: "model_map"
+  max_concurrent_children: 6  # 6 параллельных задач, сниженно для Windows/OmniRoute
+  max_spawn_depth: 1  # Плоская делегация (нет вложенных subagents)
+  
+  backends:
+    model_map:
+      options:
+        # Fast route: Haiku 4.5 для простых C0–C1 задач
+        - name: "fast"
+          description: "Быстрые простые задачи: документация, малые тесты, компоненты по контракту"
+          base_url: "http://localhost:20128/v1"
+          model: "kc/anthropic/claude-haiku-4.5"
+          
+        # Deep route: Sonnet 4.5 для архитектуры, безопасности, интеграций
+        - name: "deep"
+          description: "Сложный код, архитектура, интеграции, безопасность, review"
+          base_url: "http://localhost:20128/v1"
+          model: "kc/anthropic/claude-sonnet-4.5"
+          
+        # Vision route: специализированная модель для AI-фото еды и Body Scan
+        - name: "vision"
+          description: "Food Vision, Body Scan, OCR — задачи с изображениями"
+          base_url: "http://localhost:20128/v1"
+          model: "auto/best-vision"
+      
+      # По умолчанию используем fast для неопределённых задач
+      default: "fast"
+  
+  # Fallback цепь при 429/502/timeout
+  fallback_providers:
+    - base_url: "http://localhost:20128/v1"
+      model: "auto/best-fast"
+    - base_url: "http://localhost:20128/v1"
+      model: "auto/best-coding"
+
+# Убедимся, что основной провайдер — OmniRoute
+model:
+  provider: "omniroute"
+  base_url: "http://localhost:20128/v1"
+  key_env: "HERMES_CUSTOM_LOCALHOST_20128_API_KEY"
+  api_mode: "chat_completions"
