@@ -42,7 +42,7 @@ class BarcodeSearchResponse(BaseModel):
     barcode: Optional[str] = None
     barcode_type: Optional[str] = None
     confidence: float = 0.0
-    nutrients: Optional[List[BarcodeFoodItem]] = []
+    nutrients: Optional[Dict[str, Any]] = None
 
 
 # ========================================
@@ -70,7 +70,7 @@ class OCRFoodResponse(BaseModel):
     brand: Optional[str] = None
     confidence: float = 0.0
     detected_items: List[OCRDetectedItem] = []
-    nutrients: Optional[List[BarcodeFoodItem]] = []
+    nutrients: Optional[Dict[str, Any]] = None
     warnings: List[str] = []
 
 

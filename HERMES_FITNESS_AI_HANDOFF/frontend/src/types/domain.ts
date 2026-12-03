@@ -145,7 +145,9 @@ export interface AIJob {
 }
 
 export interface AuthResponse {
-  session_token: string
-  user_id: string
+  session_token?: string
+  access_token?: string
+  token_type?: string
+  user_id?: string
   expires_in: number
 }

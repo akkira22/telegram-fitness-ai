@@ -108,13 +108,16 @@ class WorkoutRepository:
         return result.scalars().all(), total
 
     @staticmethod
-    async def delete_soft(session: AsyncSession, workout_id: UUID) -> None:
-        """Soft delete workout."""
+    async def delete_soft(session: AsyncSession, workout_id: UUID, user_id: UUID) -> None:
+        """Soft delete workout with ownership verification."""
         result = await session.execute(
             select(Workout).where(Workout.id == workout_id)
         )
         workout = result.scalar_one_or_none()
         if workout:
+            # SECURITY: Verify ownership before deletion
+            if workout.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete workout {workout_id} owned by {workout.user_id}")
             workout.is_deleted = True
             await session.flush()
 
@@ -179,6 +182,43 @@ class RecoveryRepository:
             .limit(limit)
         )
         return result.scalars().all(), total
+
+    @staticmethod
+    async def update(session: AsyncSession, recovery_id: UUID, user_id: UUID, recovery_data: dict) -> RecoveryLog:
+        """Update recovery log with ownership verification."""
+        result = await session.execute(
+            select(RecoveryLog).where(RecoveryLog.id == recovery_id)
+        )
+        recovery = result.scalar_one_or_none()
+        
+        if not recovery:
+            raise ValueError(f"Recovery log {recovery_id} not found")
+        
+        # SECURITY: Verify ownership before update
+        if recovery.user_id != user_id:
+            raise PermissionError(f"User {user_id} cannot update recovery log {recovery_id} owned by {recovery.user_id}")
+        
+        for key, value in recovery_data.items():
+            if hasattr(recovery, key):
+                setattr(recovery, key, value)
+        
+        await session.flush()
+        return recovery
+
+    @staticmethod
+    async def delete_soft(session: AsyncSession, recovery_id: UUID, user_id: UUID) -> None:
+        """Soft delete recovery log with ownership verification."""
+        result = await session.execute(
+            select(RecoveryLog).where(RecoveryLog.id == recovery_id)
+        )
+        recovery = result.scalar_one_or_none()
+        
+        if recovery:
+            # SECURITY: Verify ownership before deletion
+            if recovery.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete recovery log {recovery_id} owned by {recovery.user_id}")
+            recovery.is_deleted = True
+            await session.flush()
 
 
 class TrainingPlanRepository:
@@ -258,3 +298,40 @@ class TrainingPlanRepository:
             .options(selectinload(TrainingPlan.days))
         )
         return result.scalars().all(), total
+
+    @staticmethod
+    async def update(session: AsyncSession, plan_id: UUID, user_id: UUID, plan_data: dict) -> TrainingPlan:
+        """Update training plan with ownership verification."""
+        result = await session.execute(
+            select(TrainingPlan).where(TrainingPlan.id == plan_id)
+        )
+        plan = result.scalar_one_or_none()
+        
+        if not plan:
+            raise ValueError(f"Training plan {plan_id} not found")
+        
+        # SECURITY: Verify ownership before update
+        if plan.user_id != user_id:
+            raise PermissionError(f"User {user_id} cannot update plan {plan_id} owned by {plan.user_id}")
+        
+        for key, value in plan_data.items():
+            if hasattr(plan, key):
+                setattr(plan, key, value)
+        
+        await session.flush()
+        return plan
+
+    @staticmethod
+    async def delete_soft(session: AsyncSession, plan_id: UUID, user_id: UUID) -> None:
+        """Soft delete training plan with ownership verification."""
+        result = await session.execute(
+            select(TrainingPlan).where(TrainingPlan.id == plan_id)
+        )
+        plan = result.scalar_one_or_none()
+        
+        if plan:
+            # SECURITY: Verify ownership before deletion
+            if plan.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete plan {plan_id} owned by {plan.user_id}")
+            plan.is_deleted = True
+            await session.flush()

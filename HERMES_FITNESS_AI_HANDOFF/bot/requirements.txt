@@ -1,0 +1,15 @@
+# ============================================================================
+# bot/requirements.txt — Telegram Bot Dependencies
+# ============================================================================
+
+# Telegram Bot API
+python-telegram-bot==20.7
+
+# HTTP Client
+httpx==0.25.2
+
+# Environment
+python-dotenv==1.0.0
+
+# Async support
+asyncio==3.4.3

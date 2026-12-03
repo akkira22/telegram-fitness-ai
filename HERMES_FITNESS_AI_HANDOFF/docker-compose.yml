@@ -41,6 +41,52 @@ services:
       - fitness-ai-net
     restart: unless-stopped
 
+  # ARQ Worker for Background Tasks
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fitness-ai-worker
+    command: arq worker.WorkerSettings
+    environment:
+      # App
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      
+      # Database
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-app}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-fitness_ai}
+      
+      # Cache & Queue
+      REDIS_URL: redis://redis:6379/0
+      
+      # OmniRoute (for AI tasks)
+      OMNIROUTE_BASE_URL: ${OMNIROUTE_BASE_URL:-http://host.docker.internal:20128/v1}
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY}
+      
+      # Security
+      JWT_SECRET: ${JWT_SECRET}
+    
+    volumes:
+      - ./backend:/app
+    
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import redis; r=redis.from_url(\"redis://redis:6379/0\"); r.ping()' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    networks:
+      - fitness-ai-net
+    
+    restart: unless-stopped
+
   # FastAPI Backend
   backend:
     build:
@@ -119,26 +165,76 @@ services:
     # On Windows, comment out the user/group settings below
     # user: "1000:1000"
 
+  # Telegram Bot
+  bot:
+    build:
+      context: ./bot
+      dockerfile: Dockerfile
+    container_name: fitness-ai-bot
+    environment:
+      # Bot Config
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      
+      # Backend API
+      BACKEND_URL: http://backend:8000/api/v1
+      
+      # Database (for direct access if needed)
+      DATABASE_URL: postgresql+asyncpg://${DB_USER:-app}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-fitness_ai}
+      
+      # Redis
+      REDIS_URL: redis://redis:6379/0
+      
+      # Webhook (optional, for production)
+      USE_WEBHOOK: ${BOT_USE_WEBHOOK:-false}
+      WEBHOOK_URL: ${BOT_WEBHOOK_URL:-}
+      WEBHOOK_PATH: ${BOT_WEBHOOK_PATH:-/webhook}
+      WEBHOOK_PORT: ${BOT_WEBHOOK_PORT:-8443}
+    
+    volumes:
+      - ./bot:/app
+    
+    depends_on:
+      backend:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import sys; sys.exit(0)' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    networks:
+      - fitness-ai-net
+    
+    restart: unless-stopped
+
   # Optional: React Frontend Development Server
   # Uncomment to enable frontend dev server on localhost:3000
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile.dev
-  #   container_name: fitness-ai-frontend
-  #   ports:
-  #     - "3000:3000"
-  #   volumes:
-  #     - ./frontend/src:/app/src
-  #     - ./frontend/public:/app/public
-  #   environment:
-  #     VITE_API_URL: http://localhost:8000/api/v1
-  #     VITE_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
-  #   depends_on:
-  #     - backend
-  #   networks:
-  #     - fitness-ai-net
-  #   restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: fitness-ai-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+    environment:
+      VITE_API_URL: http://localhost:8000/api/v1
+      VITE_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    depends_on:
+      - backend
+    networks:
+      - fitness-ai-net
+    restart: unless-stopped
 
 networks:
   fitness-ai-net:

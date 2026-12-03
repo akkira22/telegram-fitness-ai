@@ -108,6 +108,43 @@ class GoalRepository:
         await session.flush()
         return goal
 
+    @staticmethod
+    async def update(session: AsyncSession, goal_id: UUID, user_id: UUID, goal_data: dict) -> Goal:
+        """Update goal with ownership verification."""
+        result = await session.execute(
+            select(Goal).where(Goal.id == goal_id)
+        )
+        goal = result.scalar_one_or_none()
+        
+        if not goal:
+            raise ValueError(f"Goal {goal_id} not found")
+        
+        # SECURITY: Verify ownership before update
+        if goal.user_id != user_id:
+            raise PermissionError(f"User {user_id} cannot update goal {goal_id} owned by {goal.user_id}")
+        
+        for key, value in goal_data.items():
+            if hasattr(goal, key):
+                setattr(goal, key, value)
+        
+        await session.flush()
+        return goal
+
+    @staticmethod
+    async def delete_soft(session: AsyncSession, goal_id: UUID, user_id: UUID) -> None:
+        """Soft delete goal with ownership verification."""
+        result = await session.execute(
+            select(Goal).where(Goal.id == goal_id)
+        )
+        goal = result.scalar_one_or_none()
+        
+        if goal:
+            # SECURITY: Verify ownership before deletion
+            if goal.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete goal {goal_id} owned by {goal.user_id}")
+            goal.is_deleted = True
+            await session.flush()
+
 
 class FoodRepository:
     """Food data access."""
@@ -195,10 +232,13 @@ class FoodEntryRepository:
         return entry
 
     @staticmethod
-    async def delete_soft(session: AsyncSession, entry_id: UUID) -> None:
-        """Soft delete food entry."""
+    async def delete_soft(session: AsyncSession, entry_id: UUID, user_id: UUID) -> None:
+        """Soft delete food entry with ownership verification."""
         entry = await session.get(FoodEntry, entry_id)
         if entry:
+            # SECURITY: Verify ownership before deletion
+            if entry.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete entry {entry_id} owned by {entry.user_id}")
             entry.is_deleted = True
             entry.deleted_at = datetime.utcnow()
             await session.flush()
@@ -270,9 +310,12 @@ class WeightEntryRepository:
         return entry
 
     @staticmethod
-    async def delete_soft(session: AsyncSession, entry_id: UUID) -> None:
-        """Soft delete weight entry."""
+    async def delete_soft(session: AsyncSession, entry_id: UUID, user_id: UUID) -> None:
+        """Soft delete weight entry with ownership verification."""
         entry = await session.get(WeightEntry, entry_id)
         if entry:
+            # SECURITY: Verify ownership before deletion
+            if entry.user_id != user_id:
+                raise PermissionError(f"User {user_id} cannot delete entry {entry_id} owned by {entry.user_id}")
             entry.is_deleted = True
             await session.flush()

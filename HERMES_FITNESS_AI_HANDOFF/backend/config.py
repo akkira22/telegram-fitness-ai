@@ -15,15 +15,17 @@ class Settings(BaseSettings):
     # FastAPI
     APP_NAME: str = "Telegram Fitness AI"
     APP_VERSION: str = "0.1.0"
-    DEBUG: bool = os.getenv("DEBUG", "False").lower() == "true"
-    HOST: str = os.getenv("HOST", "0.0.0.0")
-    PORT: int = int(os.getenv("PORT", "8000"))
+    APP_DEBUG: bool = False  # Read from environment via pydantic
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    
+    @property
+    def DEBUG(self) -> bool:
+        """Alias for APP_DEBUG for backward compatibility."""
+        return self.APP_DEBUG
 
     # Database
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        "postgresql://app:devpass@localhost:5432/fitness_ai"
-    )
+    DATABASE_URL: str = "postgresql://app:changeme@localhost:5432/fitness_ai"
     # For local development, support sqlite:///./test.db
     
     # Redis
@@ -31,25 +33,30 @@ class Settings(BaseSettings):
 
     # Telegram
     TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
-    TELEGRAM_ADMIN_IDS: list[int] = [
-        int(uid.strip()) for uid in os.getenv("TELEGRAM_ADMIN_IDS", "").split(",")
-        if uid.strip()
-    ]
+    TELEGRAM_ADMIN_IDS: str = os.getenv("TELEGRAM_ADMIN_IDS", "")
+    
+    @property
+    def telegram_admin_ids_list(self) -> list[int]:
+        """Parse TELEGRAM_ADMIN_IDS into list of integers."""
+        if not self.TELEGRAM_ADMIN_IDS:
+            return []
+        return [int(uid.strip()) for uid in self.TELEGRAM_ADMIN_IDS.split(",") if uid.strip()]
 
     # OmniRoute
-    OMNIROUTE_BASE_URL: str = os.getenv("OMNIROUTE_BASE_URL", "http://localhost:20128")
+    OMNIROUTE_BASE_URL: str = os.getenv("OMNIROUTE_BASE_URL", "http://localhost:20128/v1")
     OMNIROUTE_API_KEY: str = os.getenv("OMNIROUTE_API_KEY", "")
+    OMNIROUTE_MODEL_TEXT: str = os.getenv("OMNIROUTE_MODEL_TEXT", "auto/best-fast")
+    OMNIROUTE_MODEL_VISION: str = os.getenv("OMNIROUTE_MODEL_VISION", "auto/best-vision")
+    OMNIROUTE_TIMEOUT_SECONDS: int = int(os.getenv("OMNIROUTE_TIMEOUT_SECONDS", "90"))
+    OMNIROUTE_MAX_RETRIES: int = int(os.getenv("OMNIROUTE_MAX_RETRIES", "2"))
     
     # Security
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-in-production")
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRY_MINUTES: int = 24 * 60  # 24 hours
-    
-    # Telegram Bot Secret (for initData validation)
-    TELEGRAM_BOT_SECRET: str = os.getenv("TELEGRAM_BOT_SECRET", "")
 
     # Logging
-    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+    LOG_LEVEL: str = "INFO"
 
     class Config:
         env_file = ".env"

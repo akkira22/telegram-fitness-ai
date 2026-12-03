@@ -18,9 +18,11 @@ from schemas import (
     AuthInitData, AuthTokenResponse, UserProfileResponse,
     FoodEntryCreate, FoodEntryResponse, FoodEntryListResponse,
     WeightEntryCreate, WeightEntryResponse, WeightEntryListResponse,
-    DashboardResponse, DashboardStats
+    DashboardResponse, DashboardStats,
+    GoalCreate, GoalUpdate, GoalResponse,
+    WaterLogCreate, WaterLogResponse, WaterDailyStats
 )
-from services import UserService, FoodService, ProgressService, DashboardService
+from services import UserService, FoodService, ProgressService, DashboardService, GoalService, WaterService
 from repositories import UserRepository
 
 router = APIRouter(prefix="/api/v1", tags=["v1"])
@@ -45,7 +47,8 @@ async def health_live():
 async def health_ready(session: AsyncSession = Depends(get_db)):
     """Readiness probe."""
     try:
-        await session.execute("SELECT 1")
+        from sqlalchemy import text
+        await session.execute(text("SELECT 1"))
         db_status = "ready"
     except Exception as e:
         db_status = f"error: {str(e)}"
@@ -105,18 +108,47 @@ async def get_me(
     session: AsyncSession = Depends(get_db),
 ):
     """Get current user profile."""
+    import logging
+    import traceback
+    
+    logger = logging.getLogger(__name__)
+    logger.info("=== /me endpoint called ===")
+    
+    # Debug: Check request state
     user_id_str = get_current_user_from_state(request)
+    logger.info(f"user_id from state: {user_id_str!r} (type: {type(user_id_str)})")
+    
     if not user_id_str:
+        logger.error("No user_id in request state")
         raise HTTPException(status_code=401, detail="Not authenticated")
     
     try:
+        # Parse UUID
+        logger.info(f"Parsing UUID from: {user_id_str}")
         user_id = UUID(user_id_str)
+        logger.info(f"Parsed user_id UUID: {user_id}")
+        
+        # Get profile
+        logger.info(f"Calling UserService.get_user_profile with user_id={user_id}")
         profile = await UserService.get_user_profile(session, user_id)
+        logger.info(f"Profile result: {profile!r}")
+        
         if not profile:
+            logger.error(f"User profile not found for user_id={user_id}")
             raise HTTPException(status_code=404, detail="User not found")
+        
+        logger.info(f"Returning profile: {type(profile)}")
         return profile
+    except ValueError as e:
+        logger.error(f"UUID parsing error: {e}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=400, detail=f"Invalid user_id format: {e}")
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.error(f"Unexpected error in /me: {e}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
 
 
 @router.get("/me/profile", response_model=UserProfileResponse)
@@ -219,9 +251,13 @@ async def delete_food_entry(
         raise HTTPException(status_code=401, detail="Not authenticated")
     
     try:
-        await FoodService.delete_food_entry(session, UUID(entry_id))
+        user_id = UUID(user_id_str)
+        await FoodService.delete_food_entry(session, UUID(entry_id), user_id)
         await session.commit()
         return {"status": "deleted"}
+    except PermissionError as e:
+        await session.rollback()
+        raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         await session.rollback()
         raise HTTPException(status_code=400, detail=str(e))
@@ -288,9 +324,13 @@ async def delete_weight_entry(
         raise HTTPException(status_code=401, detail="Not authenticated")
     
     try:
-        await ProgressService.delete_weight_entry(session, UUID(entry_id))
+        user_id = UUID(user_id_str)
+        await ProgressService.delete_weight_entry(session, UUID(entry_id), user_id)
         await session.commit()
         return {"status": "deleted"}
+    except PermissionError as e:
+        await session.rollback()
+        raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
         await session.rollback()
         raise HTTPException(status_code=400, detail=str(e))
@@ -315,5 +355,152 @@ async def get_dashboard(
         user_id = UUID(user_id_str)
         result = await DashboardService.get_dashboard_stats(session, user_id, target_date)
         return result
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ========================================
+# Goal Endpoints
+# ========================================
+
+@router.post("/goals", response_model=GoalResponse)
+async def create_goal(
+    request: Request,
+    goal_data: GoalCreate,
+    session: AsyncSession = Depends(get_db),
+):
+    """Create fitness goal."""
+    user_id_str = get_current_user_from_state(request)
+    if not user_id_str:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        user_id = UUID(user_id_str)
+        goal = await GoalService.create_goal(
+            session,
+            user_id=user_id,
+            goal_type=goal_data.goal_type,
+            target_weight_kg=goal_data.target_weight_kg,
+            target_date=goal_data.target_date,
+            calorie_target=goal_data.calorie_target,
+            macro_targets=goal_data.macro_targets,
+        )
+        await session.commit()
+        return GoalResponse.model_validate(goal)
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/goals/active", response_model=GoalResponse)
+async def get_active_goal(
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+):
+    """Get active goal."""
+    user_id_str = get_current_user_from_state(request)
+    if not user_id_str:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        user_id = UUID(user_id_str)
+        goal = await GoalService.get_active_goal(session, user_id)
+        if not goal:
+            raise HTTPException(status_code=404, detail="No active goal found")
+        return GoalResponse.model_validate(goal)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.patch("/goals/{goal_id}", response_model=GoalResponse)
+async def update_goal(
+    request: Request,
+    goal_id: str,
+    goal_data: GoalUpdate,
+    session: AsyncSession = Depends(get_db),
+):
+    """Update goal."""
+    user_id_str = get_current_user_from_state(request)
+    if not user_id_str:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        user_id = UUID(user_id_str)
+        update_dict = goal_data.model_dump(exclude_unset=True)
+        goal = await GoalService.update_goal(session, UUID(goal_id), user_id, update_dict)
+        await session.commit()
+        return GoalResponse.model_validate(goal)
+    except PermissionError as e:
+        await session.rollback()
+        raise HTTPException(status_code=403, detail=str(e))
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ========================================
+# Water Tracking Endpoints
+# ========================================
+
+@router.post("/water", response_model=WaterLogResponse)
+async def log_water(
+    request: Request,
+    water_data: WaterLogCreate,
+    session: AsyncSession = Depends(get_db),
+):
+    """Log water intake."""
+    user_id_str = get_current_user_from_state(request)
+    if not user_id_str:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        user_id = UUID(user_id_str)
+        entry = await WaterService.log_water(
+            session,
+            user_id=user_id,
+            volume_ml=water_data.volume_ml,
+            logged_at=water_data.logged_at,
+        )
+        await session.commit()
+        return WaterLogResponse.model_validate(entry)
+    except Exception as e:
+        await session.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/water/daily", response_model=WaterDailyStats)
+async def get_daily_water(
+    request: Request,
+    target_date: Optional[date] = None,
+    session: AsyncSession = Depends(get_db),
+):
+    """Get daily water intake stats."""
+    user_id_str = get_current_user_from_state(request)
+    if not user_id_str:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    try:
+        user_id = UUID(user_id_str)
+        
+        if not target_date:
+            target_date = date.today()
+        
+        total_ml = await WaterService.get_daily_water(
+            session,
+            user_id=user_id,
+            target_date=datetime.combine(target_date, datetime.min.time()),
+        )
+        
+        goal_ml = 2000  # Default goal
+        percentage = (total_ml / goal_ml * 100) if goal_ml > 0 else 0
+        
+        return WaterDailyStats(
+            date=target_date,
+            total_ml=total_ml,
+            goal_ml=goal_ml,
+            percentage=round(percentage, 1),
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

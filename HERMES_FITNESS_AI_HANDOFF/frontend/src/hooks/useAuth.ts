@@ -1,29 +1,15 @@
 import { useState, useEffect } from 'react'
 import { apiClient } from '../api/client'
 import { User } from '../types/domain'
+import {
+  isTelegramWebApp,
+  initTelegramWebApp,
+  getTelegramInitData,
+  applyTelegramTheme
+} from '../utils/telegram'
 
-interface TelegramWebApp {
-  initData: string
-  user?: {
-    id: number
-    first_name: string
-    last_name?: string
-    username?: string
-    language_code?: string
-    is_premium?: boolean
-  }
-  ready: () => void
-  expand: () => void
-  close: () => void
-}
-
-declare global {
-  interface Window {
-    Telegram?: {
-      WebApp: TelegramWebApp
-    }
-  }
-}
+// Development mode flag
+const DEV_MODE = typeof window !== 'undefined' && window.location.hostname === 'localhost'
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null)
@@ -32,40 +18,81 @@ export function useAuth() {
 
   useEffect(() => {
     const initAuth = async () => {
+      console.log('🔐 Initializing authentication...')
+      
+      // Initialize Telegram WebApp if available
+      const webApp = initTelegramWebApp()
+      if (webApp) {
+        console.log('✅ Telegram WebApp initialized')
+        console.log('Theme:', webApp.colorScheme)
+        console.log('Platform:', webApp.platform)
+        
+        // Apply Telegram theme
+        applyTelegramTheme()
+      }
+
+      // Check if already authenticated (token in localStorage)
       try {
-        // Check if already authenticated
+        console.log('Checking existing session...')
         const response = await apiClient.getMe()
+        console.log('✅ Authenticated with existing session')
         setUser(response.data)
         setLoading(false)
         return
       } catch (err: any) {
-        // Not authenticated, try Telegram
+        console.log('No existing session, starting authentication flow...')
       }
 
-      // Try Telegram authentication
-      if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
-        const webApp = window.Telegram.WebApp
-        webApp.ready()
+      // Development mode: skip auth, use a mock user for UI testing
+      if (DEV_MODE) {
+        console.log('🔧 Development mode: bypassing auth, showing UI without backend user')
+        // Try to get existing session first
+        const storedToken = localStorage.getItem('session_token')
+        if (storedToken) {
+          try {
+            const userResponse = await apiClient.getMe()
+            console.log('✅ Restored session from localStorage')
+            setUser(userResponse.data)
+            setLoading(false)
+            return
+          } catch {
+            localStorage.removeItem('session_token')
+          }
+        }
+        // No session — show auth prompt instead of crashing
+        setError('Открой приложение через Telegram бота: @weight_loss_ru_bot → /start')
+        setLoading(false)
+        return
+      }
 
+      // Production: Try Telegram authentication
+      if (isTelegramWebApp()) {
+        console.log('🚀 Authenticating with Telegram Mini App...')
+        
         try {
-          const authResponse = await apiClient.authenticateTelegram(webApp.initData)
+          const initData = getTelegramInitData()
+          
+          if (!initData) {
+            throw new Error('No initData from Telegram WebApp')
+          }
+          
+          console.log('Sending initData to backend...')
+          await apiClient.authenticateTelegram(initData)
 
           // Fetch user data
           const userResponse = await apiClient.getMe()
+          console.log('✅ Telegram authentication successful')
           setUser(userResponse.data)
           setLoading(false)
         } catch (err: any) {
+          console.error('❌ Telegram auth failed:', err)
           setError(err.message || 'Authentication failed')
           setLoading(false)
         }
       } else {
-        // Mock auth for development (not real Telegram context)
-        try {
-          const userResponse = await apiClient.getMe()
-          setUser(userResponse.data)
-        } catch (err: any) {
-          setError('Not authenticated and Telegram WebApp not available')
-        }
+        // Not in Telegram and not in dev mode
+        console.error('❌ Not running in Telegram WebApp and not in dev mode')
+        setError('This app must be opened through Telegram')
         setLoading(false)
       }
     }

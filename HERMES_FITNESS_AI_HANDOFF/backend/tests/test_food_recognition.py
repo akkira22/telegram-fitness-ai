@@ -101,34 +101,86 @@ async def test_barcode_nutrients_parsing():
 
 
 # ============================================================================
-# OCR Tests
+# OCR Tests (Updated for new OmniRoute client)
 # ============================================================================
 
 @pytest.mark.asyncio
 async def test_ocr_food_recognition():
-    """Test OCR food recognition."""
-    client = OmniRouteVisionClient()
-    image_data = b"mock_image_data"  # In production: real image
+    """Test OCR food recognition with new API (blocked without key)."""
+    from unittest.mock import patch, Mock
     
-    result = await client.recognize_food(image_data)
-    
-    assert result["success"] is True
-    assert "food_name" in result
-    assert 0 <= result["confidence"] <= 1
-    assert "nutrients" in result
+    # Mock settings without API key (BLOCKED state)
+    with patch("external.omniroute_client.get_settings") as mock_settings:
+        settings = Mock()
+        settings.OMNIROUTE_BASE_URL = "http://test.omniroute.local/v1"
+        settings.OMNIROUTE_API_KEY = ""  # No key = BLOCKED
+        settings.OMNIROUTE_TIMEOUT_SECONDS = 30
+        settings.OMNIROUTE_MAX_RETRIES = 2
+        settings.OMNIROUTE_MODEL_VISION = "auto/best-vision"
+        mock_settings.return_value = settings
+        
+        client = OmniRouteVisionClient()
+        image_data = b"mock_image_data"
+        
+        result = await client.analyze_food_image(image_data)
+        
+        # Should return BLOCKED status when no API key
+        assert result["status"] == "blocked"
+        assert "OMNIROUTE_API_KEY" in result["error"]
+        
+        await client.close()
 
 
 @pytest.mark.asyncio
-async def test_ocr_nutrition_label_extraction():
-    """Test OCR nutrition label extraction."""
-    client = OmniRouteVisionClient()
-    image_data = b"mock_label_data"
+async def test_ocr_food_recognition_with_mock_success():
+    """Test OCR food recognition with mocked successful response."""
+    from unittest.mock import patch, Mock, AsyncMock
     
-    result = await client.extract_nutrition_label(image_data)
-    
-    assert result["success"] is True
-    assert "nutrients" in result
-    assert "product_name" in result
+    with patch("external.omniroute_client.get_settings") as mock_settings:
+        settings = Mock()
+        settings.OMNIROUTE_BASE_URL = "http://test.omniroute.local/v1"
+        settings.OMNIROUTE_API_KEY = "test-key"
+        settings.OMNIROUTE_TIMEOUT_SECONDS = 30
+        settings.OMNIROUTE_MAX_RETRIES = 2
+        settings.OMNIROUTE_MODEL_VISION = "auto/best-vision"
+        mock_settings.return_value = settings
+        
+        client = OmniRouteVisionClient()
+        
+        # Mock HTTP response
+        mock_resp = Mock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "choices": [{
+                "message": {
+                    "content": """```json
+{
+  "detected_items": [
+    {
+      "name": "Pasta with Sauce",
+      "calories": 350,
+      "protein": 12,
+      "carbs": 60,
+      "fats": 5,
+      "confidence": 0.85
+    }
+  ],
+  "warnings": ["Portion estimated"]
+}
+```"""
+                }
+            }]
+        }
+        client.client.post = AsyncMock(return_value=mock_resp)
+        
+        result = await client.analyze_food_image(b"mock_image_data")
+        
+        assert result["status"] == "success"
+        assert len(result["detected_items"]) == 1
+        assert result["total_calories"] == 350
+        assert result["confidence_level"] == "high"
+        
+        await client.close()
 
 
 # ============================================================================

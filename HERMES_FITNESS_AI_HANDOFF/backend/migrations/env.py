@@ -38,6 +38,14 @@ def get_sqlalchemy_url():
     if not db_url:
         # Fallback to alembic.ini if set
         db_url = config.get_main_option("sqlalchemy.url")
+    
+    # Replace async drivers with synchronous ones for migrations
+    if db_url:
+        if 'postgresql+asyncpg://' in db_url:
+            db_url = db_url.replace('postgresql+asyncpg://', 'postgresql+psycopg2://')
+        elif 'sqlite+aiosqlite://' in db_url:
+            db_url = db_url.replace('sqlite+aiosqlite://', 'sqlite://')
+    
     return db_url
 
 def run_migrations_offline() -> None:
@@ -71,12 +79,14 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    configuration = config.get_section(config.config_ini_section)
+    configuration = config.get_section(config.config_ini_section) or {}
     
     # Override with environment variable if present
     db_url = get_sqlalchemy_url()
     if db_url:
         configuration["sqlalchemy.url"] = db_url
+    else:
+        raise ValueError("No DATABASE_URL found in environment or alembic.ini")
     
     # Remove SQLite-specific parameters that PostgreSQL doesn't understand
     configuration.pop("sqlalchemy.track_modifications", None)

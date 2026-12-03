@@ -41,7 +41,28 @@ class APIClient {
     const response = await this.client.post<AuthResponse>('/auth/telegram', {
       initData,
     })
-    this.setSessionToken(response.data.session_token)
+    const token = response.data.session_token || response.data.access_token
+    if (token) this.setSessionToken(token)
+    return response.data
+  }
+
+  // Dev Auth (testing only)
+  async registerDev(telegramId: number, username: string): Promise<AuthResponse> {
+    const response = await this.client.post<AuthResponse>('/auth/register', {
+      telegram_id: telegramId,
+      username: username,
+    })
+    const token = response.data.access_token || response.data.session_token
+    if (token) this.setSessionToken(token)
+    return response.data
+  }
+
+  async authenticateDev(telegramId: number): Promise<AuthResponse> {
+    const response = await this.client.post<AuthResponse>('/auth/login', {
+      telegram_id: telegramId,
+    })
+    const token = response.data.access_token || response.data.session_token
+    if (token) this.setSessionToken(token)
     return response.data
   }
 

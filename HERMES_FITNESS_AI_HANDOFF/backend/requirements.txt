@@ -22,6 +22,9 @@ psycopg2-binary==2.9.13  # For Alembic sync migrations
 # Cache (redis.asyncio included in redis 5.0+)
 redis==5.0.1
 
+# Task Queue
+arq==0.25.0
+
 # Data Validation & Serialization
 pydantic==2.5.0
 pydantic-settings==2.1.0
